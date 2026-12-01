@@ -15,7 +15,7 @@ import {
 import { getSessionScopedSupabase, waitForSessionScopedSupabase } from "../api/supabaseSessionGate";
 import { recordDeferredFallbackFire } from "../api/deferredSchemaObservability";
 import { Task, SubTask, TaskUpdate, TaskStatus, Priority, TaskReadStatus, BillingStatus, TaskEditHistory, TaskActivity, ActivityType, TaskCategory } from "../types/buildtrack";
-import { isArchivableLifecycleStatus } from "../utils/taskLifecycleStatus";
+import { canFilerArchiveOpenReport, isArchivableLifecycleStatus } from "../utils/taskLifecycleStatus";
 import { fillTemplate, getTranslations } from "../utils/useTranslation";
 import { isManagerOrAdmin, type User } from "../types/buildtrack";
 import {
@@ -2694,13 +2694,25 @@ export const useTaskStore = create<TaskStore>()(
             throw new Error('Cancelled tasks cannot be archived');
           }
 
-          if (!isArchivableLifecycleStatus(task.status)) {
+          const openReportArchive = canFilerArchiveOpenReport({
+            status: task.status,
+            assignedBy: task.assignedBy,
+            viewerUserId: userId,
+            activities: task.activities,
+          });
+          if (task.status === "reported") {
+            if (!openReportArchive) {
+              throw new Error(
+                "Only the person who filed this report can archive it, and only before a reply",
+              );
+            }
+          } else if (!isArchivableLifecycleStatus(task.status)) {
             throw new Error(
               'Only completed, resolved, or declined tasks can be archived',
             );
           }
 
-          // Check if user is assigner or assignee
+          // Check if user is assigner or assignee. Open reports are filer-only.
           const isAssigner = task.assignedBy === userId;
           const isAssignee = Array.isArray(task.assignedTo) && task.assignedTo.includes(userId);
 
@@ -2723,7 +2735,7 @@ export const useTaskStore = create<TaskStore>()(
           } as User;
           const canArchiveAsManager = isManagerOrAdmin(archiverAsUser);
 
-          if (!isAssigner && !isAssignee && !canArchiveAsManager) {
+          if (!openReportArchive && !isAssigner && !isAssignee && !canArchiveAsManager) {
             throw new Error('Only the task assigner, assignee, or a manager can archive this task');
           }
 

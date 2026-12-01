@@ -450,9 +450,13 @@ export function useCreateTaskViewAdapter({
           ? getNestedTranslation(t, 'validation.reportRecipientRequired')
           : getNestedTranslation(t, 'validation.assigneeRequired');
       }
+    } else if (actionType !== "triage" && editTask?.status === "reported") {
+      const { assignedTo } = buildRedesignMetadataPayload(formData);
+      if (assignedTo.length === 0) {
+        newErrors.assignedTo = getNestedTranslation(t, 'validation.reportRecipientRequired');
+      }
     } else if (
       actionType === "triage" ||
-      editTask?.status === "reported" ||
       (editTask && taskRequiresAssignees(editTask.status))
     ) {
       const { assignedTo } = buildRedesignMetadataPayload(formData);
@@ -528,8 +532,7 @@ export function useCreateTaskViewAdapter({
   const isLocalDraft = Boolean(resolvedLocalDraftId);
 
   const context = useMemo(() => {
-    const isTriageFlow =
-      actionType === "triage" || editTask?.status === "reported";
+    const isTriageFlow = actionType === "triage";
     const headerTitle = isTriageFlow
       ? t.createTask.triageTaskHeader || t.createTask.createTaskFromReport || "Create task"
       : editTaskId
@@ -761,8 +764,8 @@ export function useCreateTaskViewAdapter({
         primaryAssigneeId: editTask.primaryAssigneeId,
         delegatedUserIds: editTask.delegatedUserIds || [],
       });
-      const isTriagePrefill =
-        actionType === "triage" || editTask.status === "reported";
+      const isTriagePrefill = actionType === "triage";
+      const isReportEdit = !isTriagePrefill && editTask.status === "reported";
       // Default primary assignee = report creator when promoting a report.
       if (isTriagePrefill && mergedAssignedTo.length === 0 && editTask.assignedBy) {
         mergedAssignedTo = [editTask.assignedBy];
@@ -786,7 +789,7 @@ export function useCreateTaskViewAdapter({
         isCriticalThisWeek: taggedCritical,
         attachments: editTask.attachments || [],
         projectId: editTask.projectId || '',
-        intentMode: 'full_task',
+        intentMode: isReportEdit ? 'report_issue' : 'full_task',
       });
     }
   }, [actionType, editTask, editTaskId, localDraftId]);
@@ -1194,8 +1197,8 @@ export function useCreateTaskViewAdapter({
           editTaskId,
         );
         perf.mark(perfKey, 'complete-photo-normalization');
-        const isTriageSubmit =
-          actionType === "triage" || editTask?.status === "reported";
+        const isTriageSubmit = actionType === "triage";
+        const isReportEdit = !isTriageSubmit && editTask?.status === "reported";
 
         if (isTriageSubmit) {
           // Persist editable report fields first; promotion MUST go through triageTask
@@ -1249,6 +1252,7 @@ export function useCreateTaskViewAdapter({
             dueDate: formData.dueDate.toISOString(),
             locationOnSite: trimmedLocationOnSite,
             ...redesignMetadata,
+            ...(isReportEdit ? { status: "reported" as TaskStatus } : {}),
             attachments: [...baseAttachments, ...uploadedAttachments],
             _editReason: options?.editReason,
           } as Partial<any>);

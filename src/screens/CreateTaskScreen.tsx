@@ -270,7 +270,7 @@ function CreateTaskEditorScreen({
 
   const isTriageFlow = actionType === "triage";
   const isExistingEdit = Boolean(editTaskId) && !isTriageFlow;
-  const isReportIntent = !isExistingEdit && !isTriageFlow && formData.intentMode === 'report_issue';
+  const isReportIntent = !isTriageFlow && formData.intentMode === 'report_issue';
   const isMyTaskIntent = !isExistingEdit && !isTriageFlow && formData.intentMode === 'my_task';
 
   const handleTitleChange = (val: string) => updateField('title', val);

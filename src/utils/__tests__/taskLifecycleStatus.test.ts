@@ -1,4 +1,5 @@
 import {
+  canFilerArchiveOpenReport,
   isArchivableLifecycleStatus,
   isCompletedLifecycleStatus,
 } from "../taskLifecycleStatus";
@@ -27,5 +28,37 @@ describe("isArchivableLifecycleStatus", () => {
     expect(isArchivableLifecycleStatus("dismissed")).toBe(true);
     expect(isArchivableLifecycleStatus("declined")).toBe(true);
     expect(isArchivableLifecycleStatus("in_progress")).toBe(false);
+    expect(isArchivableLifecycleStatus("reported")).toBe(false);
+  });
+});
+
+describe("canFilerArchiveOpenReport", () => {
+  it("lets the filer archive an unanswered report", () => {
+    expect(
+      canFilerArchiveOpenReport({
+        status: "reported",
+        assignedBy: "filer",
+        viewerUserId: "filer",
+        activities: [{ activityType: "issue_reported", userId: "filer" }],
+      }),
+    ).toBe(true);
+  });
+
+  it("hides archive from the PM and after a recipient reply", () => {
+    expect(
+      canFilerArchiveOpenReport({
+        status: "reported",
+        assignedBy: "filer",
+        viewerUserId: "pm",
+      }),
+    ).toBe(false);
+    expect(
+      canFilerArchiveOpenReport({
+        status: "reported",
+        assignedBy: "filer",
+        viewerUserId: "filer",
+        activities: [{ activityType: "assigner_comment", userId: "pm" }],
+      }),
+    ).toBe(false);
   });
 });

@@ -415,6 +415,22 @@ describe("useTasksViewAdapter", () => {
           assignedBy: "user-2",
           parentTaskId: "task-approved",
         }),
+        makeTask({
+          id: "task-my-report",
+          title: "Open report",
+          status: "reported",
+          assignedTo: ["pm-1"],
+          assignedBy: "user-1",
+          activities: [],
+        }),
+        makeTask({
+          id: "task-their-report",
+          title: "Someone else's report",
+          status: "reported",
+          assignedTo: ["user-1"],
+          assignedBy: "user-2",
+          activities: [],
+        }),
       ],
       archivedTasks: [],
       isLoading: false,
@@ -448,6 +464,12 @@ describe("useTasksViewAdapter", () => {
       canShowTaskUpdateAction: false,
       canShowArchiveAction: false,
     });
+    const myReportRow = result.current.output.taskRowItems.find((row) => row.taskId === "task-my-report");
+    const theirReportRow = result.current.output.taskRowItems.find(
+      (row) => row.taskId === "task-their-report",
+    );
+    expect(myReportRow).toMatchObject({ canShowArchiveAction: true });
+    expect(theirReportRow).toMatchObject({ canShowArchiveAction: false });
 
     await act(async () => {
       await result.current.actions.archiveTask("task-approved");

@@ -6,7 +6,10 @@ import { useProjectFilterStore } from "@/state/projectFilterStore";
 import { useTaskStore } from "@/state/taskStore.supabase";
 import { type Priority, type Task, type TaskStatus } from "@/types/buildtrack";
 import { getResponsibilityToken, isTaskOverdue } from "@/utils/accountabilityEngine";
-import { isArchivableLifecycleStatus } from "@/utils/taskLifecycleStatus";
+import {
+  canFilerArchiveOpenReport,
+  isArchivableLifecycleStatus,
+} from "@/utils/taskLifecycleStatus";
 import { formatVisibleTaskStatus } from "@/utils/taskStatusLabel";
 import { mergeAssignedToIds } from "@/ui/contracts/taskDelegation";
 import {
@@ -1000,15 +1003,21 @@ export function useTasksViewAdapter(props?: TasksViewAdapterProps): TasksViewAda
       });
       const isAssignedToMe = assignedIds.some((id) => String(id) === String(currentUserId));
       const isTaskCreator = String(task.assignedBy) === String(currentUserId);
+      const canArchiveOpenReport = canFilerArchiveOpenReport({
+        status: task.status,
+        assignedBy: task.assignedBy,
+        viewerUserId: currentUserId,
+        activities: task.activities,
+      });
       const canShowArchiveAction =
         isTopLevelTask &&
         !isArchivedTask &&
-        isArchivable &&
-        (isAssignedToMe || isTaskCreator);
+        (canArchiveOpenReport || (isArchivable && (isAssignedToMe || isTaskCreator)));
       const canShowTaskUpdateAction =
         isTopLevelTask &&
         !isArchivedTask &&
         task.status !== "cancelled" &&
+        !canArchiveOpenReport &&
         !isArchivable &&
         task.status !== "submitted_for_review";
       const queue = resolveQueue(task) ?? "my_queue";

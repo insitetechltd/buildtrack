@@ -898,6 +898,19 @@ export default function ReportReplyComposer({
         </ScrollView>
       ) : null}
 
+      {mode === "report_reply" && onArchive ? (
+        <Pressable
+          testID="report-reply-composer__archive"
+          accessibilityRole="button"
+          accessibilityLabel="Archive task"
+          onPress={handleArchive}
+          disabled={isSubmitting}
+          className="mx-3 mt-2 min-h-[44px] items-center justify-center rounded-2xl border border-slate-300 bg-slate-900 px-3"
+        >
+          <Text className="text-base font-semibold text-white">Archive</Text>
+        </Pressable>
+      ) : null}
+
       <View
         className="flex-row items-end gap-2 overflow-visible px-3 pt-2.5"
         style={{ paddingBottom: bottomPad }}

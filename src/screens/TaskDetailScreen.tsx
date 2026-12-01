@@ -916,7 +916,9 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
                   : undefined
               }
               onArchive={
-                detailDock.mode === "archive"
+                detailDock.mode === "archive" ||
+                (detailDock.mode === "report_reply" &&
+                  output.actionItems.some((item) => item.actionId === "archive_task"))
                   ? () => {
                       setIsArchiveConfirmVisible(true);
                     }

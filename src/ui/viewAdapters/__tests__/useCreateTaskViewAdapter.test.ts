@@ -1131,6 +1131,70 @@ describe("useCreateTaskViewAdapter", () => {
     ]);
   });
 
+  it("edits an open report in place and does not promote it", async () => {
+    mockGetAllUsers.mockReturnValue([
+      { id: "user-1", name: "Alice", role: "worker", companyId: "company-1" },
+      { id: "pm-1", name: "Pat", role: "supervisor", companyId: "company-1" },
+    ]);
+    mockGetProjectUserAssignments.mockReturnValue([
+      { userId: "user-1", projectId: "project-1", projectRole: "worker" },
+      { userId: "pm-1", projectId: "project-1", projectRole: "project_manager" },
+    ]);
+    mockUseTaskStore.mockReturnValue({
+      tasks: [
+        {
+          id: "report-1",
+          title: "Leak",
+          description: "Water leak above conduit",
+          taskReference: "",
+          billingStatus: "non_billable",
+          priority: "medium",
+          category: "general",
+          dueDate: "2099-01-01T00:00:00.000Z",
+          projectId: "project-1",
+          assignedTo: ["pm-1"],
+          assignedBy: "user-1",
+          attachments: [],
+          status: "reported",
+        },
+      ],
+      fetchTaskById: mockFetchTaskById,
+      createTask: mockCreateTask,
+      createSubTask: mockCreateSubTask,
+      updateTask: mockUpdateTask,
+      triageTask: jest.fn(),
+      fetchProjectLocations: mockFetchProjectLocations,
+      ensureProjectLocation: mockEnsureProjectLocation,
+    });
+
+    const { result } = renderHook(() =>
+      useCreateTaskViewAdapter({
+        editTaskId: "report-1",
+        actionType: "edit",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.output.formData.intentMode).toBe("report_issue");
+    });
+    expect(result.current.output.formData.assignedTo).toEqual(["pm-1"]);
+    expect(result.current.output.context.headerTitle).not.toMatch(/create task/i);
+
+    await act(async () => {
+      await result.current.actions.submit();
+    });
+
+    expect(mockUpdateTask).toHaveBeenCalledWith(
+      "report-1",
+      expect.objectContaining({
+        status: "reported",
+        assignedTo: ["pm-1"],
+        description: "Water leak above conduit",
+      }),
+    );
+    expect(mockUseTaskStore().triageTask).not.toHaveBeenCalled();
+  });
+
   it("prefills reporter as assignee and submits via triageTask for actionType triage", async () => {
     const mockTriageTask = jest.fn().mockResolvedValue(undefined);
     mockGetAllUsers.mockReturnValue([

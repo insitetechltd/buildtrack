@@ -55,7 +55,7 @@ import type {
 import type { Task, TaskActivity, TaskStatus, Priority, TaskCategory, BillingStatus } from '../../types/buildtrack';
 import { isManagerOrAdmin } from '../../types/buildtrack';
 import type { StatusSemanticToken } from '../contracts/primitives';
-import { isArchivableLifecycleStatus, isCompletedLifecycleStatus, isTerminalTaskStatus } from '../../utils/taskLifecycleStatus';
+import { canFilerArchiveOpenReport, isArchivableLifecycleStatus, isCompletedLifecycleStatus, isTerminalTaskStatus } from '../../utils/taskLifecycleStatus';
 import { isDueThisLocalWeek } from '../../utils/localWeek';
 import {
   isPreAcceptanceTaskStatus,
@@ -909,11 +909,18 @@ export function useTaskDetailViewAdapter({
     isAssignedToMe &&
     (isAwaitingReviewStatus || isApprovedTaskStatus(displayStatus));
   const isActiveWorkState = isActiveWorkTaskStatus(displayStatus) && !isContributorReviewState;
+  const canArchiveOpenReport = canFilerArchiveOpenReport({
+    status: displayStatus,
+    assignedBy: task.assignedBy,
+    viewerUserId: user.id,
+    activities: task.activities,
+  });
   const canArchiveTask =
     !isViewingSubTask &&
     !task.archivedAt &&
-    isArchivableLifecycleStatus(displayStatus) &&
-    (isAssignedToMe || isTaskCreator || isPMOrAdmin);
+    (canArchiveOpenReport ||
+      (isArchivableLifecycleStatus(displayStatus) &&
+        (isAssignedToMe || isTaskCreator || isPMOrAdmin)));
 
   const getStatusToken = (status: TaskStatus): StatusSemanticToken => {
     switch (status) {
@@ -1085,7 +1092,8 @@ export function useTaskDetailViewAdapter({
     criticalLabel: undefined,
     isAssignedToCurrentUser: isAssignedToMe,
     showEditAction:
-      (isTaskCreator || isPMOrAdmin) && !isTriageState && !isReviewerApprovalState,
+      (isTriageState && isReportReporter) ||
+      ((isTaskCreator || isPMOrAdmin) && !isTriageState && !isReviewerApprovalState),
     editActionLabel: t.taskDetail.editTaskDetails,
     showReassignAction:
       (isTaskCreator || isPMOrAdmin) &&
@@ -1227,9 +1235,11 @@ export function useTaskDetailViewAdapter({
   };
 
   const wasReassigned = task.status === 'new' && isTaskCreator && (task.activities || []).some((a: any) => a.description?.toLowerCase().includes('reassigned'));
-  const canEditTask = (isTaskCreator || isPMOrAdmin) && !isTriageState;
+  const canEditTask =
+    (isTriageState && isReportReporter) ||
+    ((isTaskCreator || isPMOrAdmin) && !isTriageState && !isReviewerApprovalState);
 
-  if (canEditTask && !isReviewerApprovalState) {
+  if (canEditTask) {
     addActionItem({
       actionId: 'edit_task',
       label: t.taskDetail.editTaskDetails,

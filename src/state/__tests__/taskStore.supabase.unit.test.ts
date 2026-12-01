@@ -1882,6 +1882,60 @@ describe('taskStore.supabase unit tests', () => {
     expect(fetchArchivedTasks).toHaveBeenCalled();
   });
 
+  it('lets the filer archive an unanswered report and refuses the PM', async () => {
+    const report = createTaskState({
+      id: 'report-open',
+      title: 'Leak',
+      status: 'reported',
+      assignedBy: workerId,
+      assignedTo: [managerId],
+      activities: [],
+    });
+    useTaskStore.setState({
+      tasks: [report],
+      archivedTasks: [],
+    });
+    useTaskStore.setState({
+      fetchTasks: jest.fn().mockResolvedValue(undefined),
+      fetchArchivedTasks: jest.fn().mockResolvedValue(undefined),
+    } as any);
+
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'users') {
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockReturnThis(),
+          single: jest.fn().mockResolvedValue({ data: { name: 'Filer' }, error: null }),
+        };
+      }
+      if (table === 'tasks') {
+        return {
+          update: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockResolvedValue({ data: null, error: null }),
+        };
+      }
+      if (table === 'task_activities') {
+        return { insert: jest.fn().mockResolvedValue({ data: null, error: null }) };
+      }
+      throw new Error(`Unexpected table: ${table}`);
+    });
+
+    const { result } = renderHook(() => useTaskStore());
+
+    await act(async () => {
+      await expect(result.current.archiveTask('report-open', managerId)).rejects.toThrow(
+        /filed this report/,
+      );
+    });
+    expect(result.current.tasks.map((task) => task.id)).toContain('report-open');
+
+    await act(async () => {
+      await result.current.archiveTask('report-open', workerId);
+    });
+    expect(result.current.tasks.find((task) => task.id === 'report-open')).toBeUndefined();
+    expect(result.current.archivedTasks.map((task) => task.id)).toContain('report-open');
+  });
+
   it('defaults missing redesign tags during persisted store normalization', () => {
     const merge = useTaskStore.persist.getOptions().merge;
     expect(merge).toBeDefined();

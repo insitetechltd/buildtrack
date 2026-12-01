@@ -1039,6 +1039,10 @@ describe("useTaskDetailViewAdapter", () => {
       mode: "report_reply",
       completionPercentage: 0,
     });
+    expect(result.current.output.infoCard?.showEditAction).toBe(true);
+    expect(result.current.output.actionItems.map((item) => item.actionId)).toEqual(
+      expect.arrayContaining(["edit_task", "archive_task"]),
+    );
   });
 
   it("emits archive detailDock after approval for creator", () => {

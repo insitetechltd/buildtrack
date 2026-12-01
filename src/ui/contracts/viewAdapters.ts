@@ -391,6 +391,8 @@ export interface TaskDetailInfoCardModel extends PrimitiveReadyItemBase {
   siteLocationLabel?: string;
   assignedByLabel?: string;
   assignedToLabel?: string;
+  /** Filer of a report-up. When set, Team leads with Reported by instead of Assigned by. */
+  reportedByLabel?: string;
   primaryOwnerLabel?: string;
   primaryAssigneeId?: string;
   /** Helper assignees excluding primary (live delegated_user_ids). */

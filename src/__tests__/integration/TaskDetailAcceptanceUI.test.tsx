@@ -397,6 +397,34 @@ describe("TaskDetailScreen acceptance UI", () => {
     expect(screen.queryByText("Owner Sam")).toBeNull();
   });
 
+  it("leads a report Team line with Reported by and assigns the PM", () => {
+    const screen = render(
+      <TaskDetailInfoCard
+        model={{
+          id: "task-info-card",
+          density: "standard",
+          structuralState: "ready",
+          assignedByLabel: "John",
+          reportedByLabel: "John",
+          assignedToLabel: "Sam PM",
+          isAssignedToCurrentUser: false,
+          detailRows: [],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("task-detail__people_group__summary").props.children).toBe(
+      "Reported by John",
+    );
+    fireEvent.press(screen.getByTestId("task-detail__people_group__toggle"));
+    expect(screen.getByText("Reported by")).toBeTruthy();
+    expect(screen.getByText("John")).toBeTruthy();
+    expect(screen.getByText("Reported to")).toBeTruthy();
+    expect(screen.getByText("Sam PM")).toBeTruthy();
+    expect(screen.queryByText("Assigned to")).toBeNull();
+    expect(screen.queryByText("Assigned by")).toBeNull();
+  });
+
   it("uses larger readable sizes for hero and compact Task Details chip text", () => {
     const { taskHero, infoCard } = createAdapterOutput();
 

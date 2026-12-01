@@ -15,6 +15,11 @@ function joinSummary(parts: Array<string | undefined>) {
 }
 
 function buildTeamSummary(model: TaskDetailInfoCardModel) {
+  const reporter = model.reportedByLabel?.trim();
+  if (reporter) {
+    return `Reported by ${reporter}`;
+  }
+
   if (model.isAssignedToCurrentUser) {
     const assigner = model.assignedByLabel?.trim();
     return assigner ? `Assigned by ${assigner}` : undefined;
@@ -199,8 +204,15 @@ export default function TaskDetailInfoCard({
             summary={buildTeamSummary(model)}
             defaultOpen={showReassign}
           >
-            <KvRow label="Assigned by" value={model.assignedByLabel} />
-            <KvRow label="Assigned to" value={model.assignedToLabel} />
+            {model.reportedByLabel?.trim() ? (
+              <KvRow label="Reported by" value={model.reportedByLabel} />
+            ) : (
+              <KvRow label="Assigned by" value={model.assignedByLabel} />
+            )}
+            <KvRow
+              label={model.reportedByLabel?.trim() ? "Reported to" : "Assigned to"}
+              value={model.assignedToLabel}
+            />
             {model.primaryOwnerLabel ? (
               <KvRow label="Owner" value={model.primaryOwnerLabel} />
             ) : null}

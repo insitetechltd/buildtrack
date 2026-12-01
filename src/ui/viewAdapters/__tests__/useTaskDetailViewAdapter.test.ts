@@ -2259,7 +2259,7 @@ describe("useTaskDetailViewAdapter", () => {
           id: "report-1",
           title: "Test Report Up",
           projectId: "project-1",
-          assignedTo: [],
+          assignedTo: ["manager-1"],
           assignedBy: "worker-1",
           dueDate,
           status: "reported",
@@ -2344,6 +2344,8 @@ describe("useTaskDetailViewAdapter", () => {
     expect(reportRow?.progressLabel).toBe("—");
     expect(replyRow?.photoUrls).toEqual(["https://example.com/reply-photo.jpg"]);
     expect(replyRow?.progressLabel).toBe("—");
+    expect(result.current.output.infoCard?.reportedByLabel).toBe("User worker-1");
+    expect(result.current.output.infoCard?.assignedToLabel).toBe("User manager-1");
   });
 
   it("resolveReportWithReply closes through the store then refreshes the task once", async () => {

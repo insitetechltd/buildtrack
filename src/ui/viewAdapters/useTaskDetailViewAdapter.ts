@@ -1066,11 +1066,8 @@ export function useTaskDetailViewAdapter({
     descriptionLabel: task.description || '',
     siteLocationLabel: task.locationOnSite || '',
     assignedByLabel: delegationSummary.assignedByLabel,
-    assignedToLabel: isTriageState
-      ? (assignees.length > 0
-          ? delegationSummary.assignedToLabel
-          : `Reported by ${delegationSummary.assignedByLabel}`)
-      : delegationSummary.assignedToLabel,
+    assignedToLabel: delegationSummary.assignedToLabel,
+    reportedByLabel: isTriageState ? delegationSummary.assignedByLabel : undefined,
     primaryOwnerLabel: isTriageState ? undefined : delegationSummary.primaryOwnerLabel,
     primaryAssigneeId: primaryAssigneeId || task.primaryAssigneeId,
     delegatedUserIds: isTriageState ? [] : delegatedUserIds,

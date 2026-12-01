@@ -6,7 +6,7 @@
 
 ## Current status (2026-12-01) — read this first
 
-**App on `main`:** Taskr **1.1.5**, `app.json` build **302**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **302** (a report-up goes to a chosen PM; the filer and that PM see it in Recent Activity; Active includes the report).
+**App on `main`:** Taskr **1.1.5**, `app.json` build **303**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **303** (a report shows Reported by the filer and Reported to the PM).
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 
@@ -28,6 +28,7 @@
 | 300 | Larger completion button; a tap closes the open track; Send stays beside the note | `a31d022` |
 | 301 | Completion circle matches the camera button; larger press pad; circle follows the finger | `0851b11` |
 | 302 | Report-up goes to a chosen PM; Recent Activity shows it for the filer and that PM; Active includes the report | `f496d0e` |
+| 303 | A report shows Reported by the filer and Reported to the PM | `66b7663` |
 
 **On `main` after TF 294 (not in any binary):** `M-REPORT-01` Closed 2026-10-06 (`c264ba2`, ledger `732c123`). A close needs a typed note. Photos stay with that note. Manager line: “Issue resolved by {name}: Resolved with reply”. Worker line: “Issue acknowledged and closed by {name}”. UI-08 Maestro note readback is prepared and still PARTIAL (no DEV journey pass).
 
@@ -44,6 +45,8 @@
 **Shelved:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30.
 
 ---
+
+**This session — CBP TF 303 submitted (2026-12-01):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `66b7663`. Local `./build-local.sh ios production` → IPA **v1.1.5 (303)** `.eas/artifacts/build-1796123195087.ipa` (CFBundleVersion 303; bundle `com.buildtrack.app.local`; S4 PASS sha256 `b21ab7050e706f1bafae740e2cf40f892e51a5b6d67047e5827e6a06422305ce`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/351e8e7a-9359-463b-8552-1b5cd499a8c7 (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **303**. A report shows Reported by the filer and Reported to the PM.
 
 **This session — CBP TF 302 submitted (2026-12-01):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `f496d0e`. Local `./build-local.sh ios production` → IPA **v1.1.5 (302)** `.eas/artifacts/build-1796114519494.ipa` (CFBundleVersion 302; bundle `com.buildtrack.app.local`; S4 PASS sha256 `822497a5262ca1b8071dd9887124c3c599752e4fd03c1de0cddc00ce39db243c`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/13419f1c-63bd-4e4f-b82d-7e8101e24f90 (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **302**. A report-up is sent to a chosen PM. The filer and that PM see it in Recent Activity. The Active filter includes the report. The card still reads Reported.
 

@@ -487,6 +487,60 @@ describe("useDashboardViewAdapter", () => {
     ]);
   });
 
+  it("counts reported tasks in the Active (wip) queue bucket, matching Tasks", () => {
+    const { useTaskStore } = require("@/state/taskStore.supabase");
+
+    setupBaseMocks([
+      {
+        id: "project-1",
+        name: "North Tower",
+        location: "Site A",
+        status: "active",
+        startDate: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+
+    useTaskStore.mockReturnValue({
+      tasks: [
+        {
+          id: "task-reported-to-me",
+          projectId: "project-1",
+          title: "Leak report for PM",
+          description: "",
+          priority: "high",
+          dueDate: "2026-07-08T00:00:00.000Z",
+          category: "general",
+          attachments: [],
+          assignedTo: ["user-1"],
+          assignedBy: "user-2",
+          createdAt: "2026-07-01T00:00:00.000Z",
+          updates: [],
+          status: "reported",
+          completionPercentage: 0,
+        },
+      ],
+    });
+
+    const { result } = renderHook(() => useDashboardViewAdapter());
+    const myQueue = result.current.output.queueDashboard?.groups.find(
+      (group) => group.id === "dashboard-queue:my_queue",
+    );
+
+    expect(myQueue?.cells).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          bucket: "new",
+          countLabel: "0",
+        }),
+        expect.objectContaining({
+          bucket: "wip",
+          title: "Active",
+          countLabel: "1",
+        }),
+      ]),
+    );
+  });
+
   it("ignores tasks from projects outside the current user's visible project set", () => {
     const { useTaskStore } = require("@/state/taskStore.supabase");
 

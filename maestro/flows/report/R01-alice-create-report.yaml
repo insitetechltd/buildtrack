@@ -132,6 +132,47 @@ tags:
     visible:
       id: "create-task__continuous_form"
     timeout: 12000
+# Report-to PM is required (f496d0e). Picker filter is isReportRecipientRole →
+# exact systemPermission/role manager|supervisor only (CA excluded on purpose).
+# Stage D seed John is system_permission=member + deployable_seat=pm — he does
+# NOT appear under that filter today. YAML targets his option id for when Tristan
+# GO fixes filter (seat-class pm) or seed (system_permission=manager). Do not
+# widen REPORT_RECIPIENT_ROLES in this amend. See:
+# docs/superpowers/plans/2026-12-01-r01-report-to-seed-filter-mismatch.md
+- scrollUntilVisible:
+    centerElement: true
+    visibilityPercentage: 40
+    element:
+      id: "create-task__assignee-picker-trigger"
+    direction: DOWN
+- tapOn:
+    id: "create-task__assignee-picker-trigger"
+- extendedWaitUntil:
+    visible: "Report to"
+    timeout: 12000
+- extendedWaitUntil:
+    notVisible: "Fetching project team members"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "create-task__assignee-option-john-managera-at-test-com"
+    timeout: 45000
+- takeScreenshot: "R01-alice-report-to-picker"
+- scrollUntilVisible:
+    centerElement: true
+    visibilityPercentage: 40
+    element:
+      id: "create-task__assignee-option-john-managera-at-test-com"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "create-task__assignee-option-john-managera-at-test-com"
+- tapOn:
+    id: "create-task__assignee-picker-done"
+- extendedWaitUntil:
+    visible:
+      id: "create-task__continuous_form"
+    timeout: 12000
 - extendedWaitUntil:
     visible:
       id: "create-task__submit"

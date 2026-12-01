@@ -6,7 +6,7 @@
 
 ## Current status (2026-12-01) — read this first
 
-**App on `main`:** Taskr **1.1.5**, `app.json` build **303**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **303** (a report shows Reported by the filer and Reported to the PM).
+**App on `main`:** Taskr **1.1.5**, `app.json` build **303**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **303** (feature tip `66b7663` — Reported by / Reported to). **On `main` after that bake:** `18b8d7f` (filer can edit and archive an unanswered report) landed 2026-12-01 20:58 HKT and is **not** in TestFlight **303**.
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 

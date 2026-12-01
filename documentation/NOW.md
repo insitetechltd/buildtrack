@@ -6,7 +6,7 @@
 
 ## Current status (2026-12-01) — read this first
 
-**App on `main`:** Taskr **1.1.5**, `app.json` build **305**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **305** (a Files row opens the file under the picked name; the project picker can search; a file can be attached from the task dock).
+**App on `main`:** Taskr **1.1.5**, `app.json` build **306**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **306** (the camera leads the task dock; the report plus sits beside Send, with Archive inside that menu; empty notes say Comment...).
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 
@@ -31,22 +31,29 @@
 | 303 | A report shows Reported by the filer and Reported to the PM | `66b7663` |
 | 304 | The filer can edit an open report and archive it before a reply | `18b8d7f` |
 | 305 | Files open under the picked name; project picker search; a file can be attached from the task dock | `3790530` |
+| 306 | Camera leads the dock; the report plus sits beside Send and holds Archive; empty notes say Comment... | `70d0438` |
 
 **On `main` after TF 294 (not in any binary):** `M-REPORT-01` Closed 2026-10-06 (`c264ba2`, ledger `732c123`). A close needs a typed note. Photos stay with that note. Manager line: “Issue resolved by {name}: Resolved with reply”. Worker line: “Issue acknowledged and closed by {name}”. UI-08 Maestro note readback is prepared and still PARTIAL (no DEV journey pass).
 
 **Restore point:** tag `restore/pre-m-authz-02` is this clean tree (TestFlight **301**, `a5d1705`, plus this note and the `M-AUTHZ-02` review). If multi-company implementation fails, check out that tag and stop. Do not keep going from the broken tree. Parked off this point, not part of the return: branch `preserve/pre-m-authz-02-wip` (web spike and the uncommitted activity-card press).
 
-**Doing:** JEB demo. Do not start the iOS SDK upgrade during the demo.
+**Doing:** JEB demo on **2026-12-02**. Do not start the EAS exit or the iOS SDK upgrade during the demo.
 
-**Next after the JEB demo:** **ITMS-90725.** The current binary was built with the iOS 26.5 SDK. Starting April 2027, App Store Connect uploads must be built with the iOS 27 SDK or later (Xcode 27 or later). Do not upgrade now. This sits above `M-AUTHZ-02`.
+**Next after that demo:** **Leave EAS.** The IPA is already built on this Mac. `eas submit` is only the courier to App Store Connect, and that queue is now the slow part of CBP (build 305 waited 47 minutes). After the demo, send the local IPA straight to App Store Connect and stop using EAS Submit. Do not start this before the demo. Until then, CBP still uses `eas submit`.
 
-**Then:** `M-AUTHZ-02` remains the product slice after that upgrade. **Idle-parallel:** `M-WEB-01` + `M-WEB-02` localhost spike implementation complete on `cursor/m-web-01-spike-20261016` (invite, project CRUD/archive, team/settings, task light edit, CSV import, workspace KPIs). Acceptance: `docs/superpowers/plans/2026-10-16-m-web-01-spike-acceptance.md`. No `app.insiteworks.co` deploy. Do not jump AUTHZ-02 Human Gate. Do not jump the SDK upgrade ahead of the JEB demo.
+**Then:** **ITMS-90725.** The current binary was built with the iOS 26.5 SDK. Starting April 2027, App Store Connect uploads must be built with the iOS 27 SDK or later (Xcode 27 or later). Do not upgrade during the demo. This sits above `M-AUTHZ-02`.
+
+**Then:** `M-AUTHZ-02` remains the product slice after that upgrade. **Idle-parallel:** `M-WEB-01` + `M-WEB-02` localhost spike implementation complete on `cursor/m-web-01-spike-20261016` (invite, project CRUD/archive, team/settings, task light edit, CSV import, workspace KPIs). Acceptance: `docs/superpowers/plans/2026-10-16-m-web-01-spike-acceptance.md`. No `app.insiteworks.co` deploy. Do not jump AUTHZ-02 Human Gate. Do not jump the EAS exit or the SDK upgrade ahead of the JEB demo.
 
 **Then:** `M-OPS-03`, then `M-AI-01` (PRD saved 2026-10-08: `docs/superpowers/specs/2026-10-08-m-ai-01-prd.md`; no build GO), then Wave 2.
 
 **Shelved:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30.
 
 ---
+
+**This session — CBP TF 306 submitted (2026-12-01):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `70d0438`. Local `./build-local.sh ios production` → IPA **v1.1.5 (306)** `.eas/artifacts/build-1796140192257.ipa` (CFBundleVersion 306; bundle `com.buildtrack.app.local`; S4 PASS sha256 `5eb286ce772b8b2703c22db86cee6f26e3911f7aa35613c119eb656beeaf7c53`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/12b373a8-5425-402d-8289-372ce769e1c6 (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **306**. The camera is on the left of every dock that has one. On a report, the plus is beside Send, and Archive is inside that menu. An empty note says Comment.... The file icon sits on the right and hides once typing starts. Waiting on review, the worker sees camera, Cancel review, the percent, then the check. The reviewer sees Reject, Accept, then the percent.
+
+**This session — leave EAS after the demo (2026-12-01):** User order. The compile is already local. TestFlight upload still uses `eas submit`, and that queue is the slow CBP step. **Do not start the cutover before the JEB demo on 2026-12-02.** After the demo, upload the local IPA straight to App Store Connect and stop using EAS Submit. ITMS-90725 stays next after that, still above `M-AUTHZ-02`.
 
 **This session — CBP TF 305 submitted (2026-12-01):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `3790530` (file open `696cb53`, project search `b8d1e47`, dock file `3790530`). Local `./build-local.sh ios production` → IPA **v1.1.5 (305)** `.eas/artifacts/build-1796134884837.ipa` (CFBundleVersion 305; bundle `com.buildtrack.app.local`; S4 PASS sha256 `cb48f439d18f8f2100ed75865002fe646de504e8118893040f9da1ff59853a2d`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/17bc7e20-35b3-42cd-9631-4dd08ee962cb (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **305**. A Files row opens the file and shows the name that was picked. The project picker has search. The task dock can attach a file.
 

@@ -114,7 +114,7 @@ flowchart TB
 ### Cheat sheet
 
 1. **Closed 2026-10-06:** **`M-REPORT-01`** Report resolve-with-reply audit (**E3c**). A close requires a typed note. Photos stay with that note. Still no DDL.
-2. **Next, parked 2026-10-07:** **`M-AUTHZ-02`** multi-company. PRD: `../docs/superpowers/specs/2026-10-07-m-authz-02-prd.md`. Human Gate before invite/RLS DDL. Same-company close stays as shipped. Notice and one final comment only when the manager and the filer are different companies. Not inside `M-REPORT-01`.
+2. **Doing:** JEB demo on 2026-12-02. **Next after that demo:** leave EAS Submit. The IPA stays a local build; the upload goes straight to App Store Connect. Do not start the cutover during the demo. **Then:** **ITMS-90725** — rebuild with the iOS 27 SDK in Xcode 27 or later before April 2027 ASC uploads. Current binaries are the iOS 26.5 SDK. Do not upgrade during the demo. **Then, parked 2026-10-07:** **`M-AUTHZ-02`** multi-company. PRD: `../docs/superpowers/specs/2026-10-07-m-authz-02-prd.md`. Human Gate before invite/RLS DDL. Same-company close stays as shipped. Notice and one final comment only when the manager and the filer are different companies. Not inside `M-REPORT-01`.
 3. **Then:** **`M-OPS-03`** owner HQ destination contract. Stays on the ledger; not the immediate next.
 4. **Then:** **`M-AI-01`** (PRD saved 2026-10-08: `../docs/superpowers/specs/2026-10-08-m-ai-01-prd.md`; no build GO), then Wave 2.
 5. **Store:** App Store **1.1.4 (build 284)** READY_FOR_SALE in Hong Kong as of 2026-10-01; **1.1.3/280** also approved. ASC unblock is not the current gate.

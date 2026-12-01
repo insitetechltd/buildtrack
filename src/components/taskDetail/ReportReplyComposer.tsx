@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { cn } from "@/utils/cn";
+import type { SelectedTaskFile } from "@/utils/mergeTaskAttachments";
 import type { SelectedPhoto } from "@/utils/usePhotoSelection";
 
 export type TaskDetailDockMode =
@@ -33,9 +34,12 @@ export type ReportReplyComposerProps = {
   isSubmitting?: boolean;
   draft: string;
   photos: SelectedPhoto[];
+  files?: SelectedTaskFile[];
   onChangeDraft: (value: string) => void;
   onAddPhotos: () => void;
+  onAddFile?: () => void;
   onRemovePhoto: (index: number) => void;
+  onRemoveFile?: (index: number) => void;
   onSubmit: () => void;
   /** Awaiting-review mode: withdraw submission. */
   onCancelReview?: () => void;
@@ -190,12 +194,14 @@ const PHOTO_FLOW_ROUTE_NAMES = new Set([
 export function progressDockIsDirty(opts: {
   draft: string;
   photoCount: number;
+  fileCount?: number;
   completionPercentage: number;
   savedCompletionPercentage: number;
 }): boolean {
   return (
     opts.draft.trim().length > 0 ||
     opts.photoCount > 0 ||
+    (opts.fileCount ?? 0) > 0 ||
     opts.completionPercentage !== opts.savedCompletionPercentage
   );
 }
@@ -600,8 +606,8 @@ function CompletionScrubButton({
 
 /**
  * Task Detail dock (approach B) — stays on the screen, not the root tab bar.
- * Report:   [+] · [text] · [camera] · [send]
- * Progress: [camera] · [text] · [% circle, same press every time] · [send when the note has text]
+ * Report:   [+] · [text + file] · [camera] · [send]
+ * Progress: [camera] · [text + file] · [% circle, same press every time] · [send when the note has text]
  * Awaiting: [% locked] · [Cancel review] · [cam locked] · [✓ locked]
  * Review:   [% locked] · [Reject] · [Accept]
  * Archive:  [Archive]
@@ -613,9 +619,12 @@ export default function ReportReplyComposer({
   isSubmitting = false,
   draft,
   photos,
+  files = [],
   onChangeDraft,
   onAddPhotos,
+  onAddFile,
   onRemovePhoto,
+  onRemoveFile,
   onSubmit,
   onCancelReview,
   onApproveReview,
@@ -867,6 +876,44 @@ export default function ReportReplyComposer({
       className="overflow-visible border-t border-slate-200 bg-white"
       testID="report-reply-composer"
     >
+      {files.length > 0 && !isAwaitingReview && !isReviewDecision ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="border-b border-slate-100 px-3 py-2"
+          testID="report-reply-composer__files"
+        >
+          {files.map((file, index) => (
+            <View
+              key={`${file.uri}-${index}`}
+              className="mr-2 flex-row items-center rounded-lg bg-[#E7F4F8] px-2 py-1.5"
+              style={{ maxWidth: 220 }}
+              testID={`report-reply-composer__file_${index}`}
+            >
+              <Ionicons name="document-text-outline" size={18} color="#0A728F" />
+              <Text
+                className="mx-2 text-sm text-[#0D2630]"
+                numberOfLines={1}
+                style={{ maxWidth: 148 }}
+              >
+                {file.fileName}
+              </Text>
+              <Pressable
+                testID={`report-reply-composer__file_remove_${index}`}
+                onPress={() => onRemoveFile?.(index)}
+                disabled={isSubmitting}
+                className="h-6 w-6 items-center justify-center rounded-full bg-slate-800"
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${file.fileName}`}
+              >
+                <Ionicons name="close" size={14} color="#ffffff" />
+              </Pressable>
+            </View>
+          ))}
+        </ScrollView>
+      ) : null}
+
       {photos.length > 0 && !isAwaitingReview && !isReviewDecision ? (
         <ScrollView
           horizontal
@@ -1042,6 +1089,32 @@ export default function ReportReplyComposer({
               focused ? "border-[#0D6E87] bg-white" : "border-slate-200",
             )}
           >
+            {onAddFile ? (
+              <Pressable
+                testID="report-reply-composer__file"
+                accessibilityRole="button"
+                accessibilityLabel="Add file"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  onAddFile();
+                }}
+                disabled={isSubmitting}
+                hitSlop={6}
+                style={{
+                  width: 36,
+                  height: 36,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginRight: 4,
+                }}
+              >
+                <Ionicons
+                  name="document-outline"
+                  size={22}
+                  color={isSubmitting ? "#94a3b8" : "#08576E"}
+                />
+              </Pressable>
+            ) : null}
             <TextInput
               ref={inputRef}
               testID="report-reply-composer__input"

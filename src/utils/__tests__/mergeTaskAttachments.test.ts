@@ -37,6 +37,32 @@ describe("taskAttachmentKey", () => {
   });
 });
 
+describe("mergeDockFileAttachments", () => {
+  it("keeps existing photos and stores the picked file name", () => {
+    const { mergeDockFileAttachments } = require("../mergeTaskAttachments");
+    expect(
+      mergeDockFileAttachments(["https://cdn.example.com/photo.jpg"], [
+        { url: "company/task-updates/task-1/spec.pdf", name: "spec.pdf" },
+      ]),
+    ).toEqual([
+      "https://cdn.example.com/photo.jpg",
+      {
+        public_url: "company/task-updates/task-1/spec.pdf",
+        fileName: "spec.pdf",
+        name: "spec.pdf",
+      },
+    ]);
+  });
+
+  it("does not append a file url that is already attached", () => {
+    const { mergeDockFileAttachments } = require("../mergeTaskAttachments");
+    const existing = [{ public_url: "company/spec.pdf", fileName: "spec.pdf", name: "spec.pdf" }];
+    expect(
+      mergeDockFileAttachments(existing, [{ url: "company/spec.pdf", name: "spec.pdf" }]),
+    ).toBe(existing);
+  });
+});
+
 describe("mergeUniqueAttachments", () => {
   it("prefers the incoming draft when the same camera photo was edited", () => {
     const original = photo({

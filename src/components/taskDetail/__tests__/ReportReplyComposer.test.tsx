@@ -100,6 +100,34 @@ function ProgressDockHarness({
 }
 
 describe("ReportReplyComposer", () => {
+  it("attaches a file from the note field and leaves the camera alone", () => {
+    const onAddFile = jest.fn();
+    const onAddPhotos = jest.fn();
+    const onRemoveFile = jest.fn();
+    const screen = render(
+      <ReportReplyComposer
+        mode="progress"
+        draft=""
+        photos={[]}
+        files={[{ uri: "file://spec.pdf", fileName: "spec.pdf", kind: "file" }]}
+        onChangeDraft={jest.fn()}
+        onAddPhotos={onAddPhotos}
+        onAddFile={onAddFile}
+        onRemovePhoto={jest.fn()}
+        onRemoveFile={onRemoveFile}
+        onSubmit={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("report-reply-composer__photo")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("report-reply-composer__file"));
+    expect(onAddFile).toHaveBeenCalledTimes(1);
+    expect(onAddPhotos).not.toHaveBeenCalled();
+    expect(screen.getByText("spec.pdf")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("report-reply-composer__file_remove_0"));
+    expect(onRemoveFile).toHaveBeenCalledWith(0);
+  });
+
   it("disables send until draft has text", () => {
     const onSubmit = jest.fn();
     const screen = render(
@@ -631,6 +659,13 @@ describe("ReportReplyComposer", () => {
     expect(progressDockIsDirty({
       draft: "",
       photoCount: 1,
+      completionPercentage: 40,
+      savedCompletionPercentage: 40,
+    })).toBe(true);
+    expect(progressDockIsDirty({
+      draft: "",
+      photoCount: 0,
+      fileCount: 1,
       completionPercentage: 40,
       savedCompletionPercentage: 40,
     })).toBe(true);

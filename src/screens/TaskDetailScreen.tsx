@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { useNavigation } from "@react-navigation/native";
 import { useTaskDetailViewAdapter } from "@/ui/viewAdapters/useTaskDetailViewAdapter";
@@ -46,7 +47,7 @@ import {
 } from "@/utils/evidencePhotoSubmit";
 import { useTranslation } from "@/utils/useTranslation";
 import { navigateToAddPhotosCaptureSession } from "@/navigation/captureFirstCameraFlow";
-import { mergeUniqueAttachments } from "@/utils/mergeTaskAttachments";
+import { mergeUniqueAttachments, type SelectedTaskFile } from "@/utils/mergeTaskAttachments";
 import {
   setReportTriageDialExpanded,
   toggleReportTriageDialExpanded,
@@ -142,6 +143,7 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
   const [isArchiving, setIsArchiving] = useState(false);
   const [replyDraft, setReplyDraft] = useState("");
   const [replyPhotos, setReplyPhotos] = useState<SelectedPhoto[]>([]);
+  const [replyFiles, setReplyFiles] = useState<SelectedTaskFile[]>([]);
   const [isReplySubmitting, setIsReplySubmitting] = useState(false);
   const [dockCompletionPercentage, setDockCompletionPercentage] = useState(0);
   const [savedCompletionPercentage, setSavedCompletionPercentage] = useState(0);
@@ -167,6 +169,7 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
     progressDockIsDirty({
       draft: replyDraft,
       photoCount: replyPhotos.length,
+      fileCount: replyFiles.length,
       completionPercentage: dockCompletionPercentage,
       savedCompletionPercentage,
     });
@@ -247,6 +250,46 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
     setReplyPhotos((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
+  const handleAddReplyFiles = useCallback(async () => {
+    Keyboard.dismiss();
+    const result = await DocumentPicker.getDocumentAsync({
+      type: "*/*",
+      multiple: true,
+      copyToCacheDirectory: true,
+    });
+    if (result.canceled || !result.assets?.length) {
+      return;
+    }
+
+    const maxBytes = 50 * 1024 * 1024;
+    const oversized = result.assets.filter((asset) => (asset.size || 0) > maxBytes);
+    const accepted = result.assets.filter((asset) => (asset.size || 0) <= maxBytes);
+    if (oversized.length > 0) {
+      Alert.alert(
+        "File Too Large",
+        `${oversized.length} file(s) exceed the 50MB limit and were not added.`,
+      );
+    }
+    if (accepted.length === 0) {
+      return;
+    }
+
+    const incoming: SelectedTaskFile[] = accepted.map((asset) => ({
+      uri: asset.uri,
+      fileName: asset.name || "file",
+      mimeType: asset.mimeType || "application/octet-stream",
+      kind: "file",
+    }));
+    setReplyFiles((prev) => {
+      const seen = new Set(prev.map((file) => file.uri));
+      return [...prev, ...incoming.filter((file) => !seen.has(file.uri))];
+    });
+  }, []);
+
+  const handleRemoveReplyFile = useCallback((index: number) => {
+    setReplyFiles((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
   const uploadReplyPhotos = useCallback(
     async (photosToUpload: SelectedPhoto[]): Promise<string[]> => {
       if (!user?.id || !user.companyId || photosToUpload.length === 0) {
@@ -288,6 +331,44 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
     [props.taskId, user?.companyId, user?.id],
   );
 
+  const uploadReplyFiles = useCallback(
+    async (filesToUpload: SelectedTaskFile[]): Promise<{ url: string; name: string }[]> => {
+      if (!user?.id || !user.companyId || filesToUpload.length === 0) {
+        return [];
+      }
+      const uploaded = await Promise.all(
+        filesToUpload.map(async (file): Promise<{ url: string; name: string } | null> => {
+          try {
+            const fileInfo = await FileSystem.getInfoAsync(file.uri);
+            if (!fileInfo.exists) {
+              return null;
+            }
+            const result = await uploadFileWithVerification({
+              file: {
+                uri: file.uri,
+                name: file.fileName,
+                type: file.mimeType || "application/octet-stream",
+              },
+              entityType: "task-update",
+              entityId: props.taskId,
+              companyId: user.companyId,
+              userId: user.id,
+            });
+            if (result.success && result.file?.public_url) {
+              return { url: result.file.public_url, name: file.fileName };
+            }
+            return null;
+          } catch (error) {
+            console.error(error);
+            return null;
+          }
+        }),
+      );
+      return uploaded.filter((item): item is { url: string; name: string } => Boolean(item));
+    },
+    [props.taskId, user?.companyId, user?.id],
+  );
+
   const closeReportWithReply = useCallback(
     async (
       description: string,
@@ -310,13 +391,26 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
             return;
           }
         }
+        let fileRefs: { url: string; name: string }[] = [];
+        if (replyFiles.length > 0) {
+          fileRefs = await uploadReplyFiles(replyFiles);
+          if (!chosenPhotosAllUploaded(replyFiles.length, fileRefs.length)) {
+            Alert.alert(
+              "Files did not upload",
+              evidencePhotosFailedMessage(fileRefs.length, replyFiles.length),
+            );
+            return;
+          }
+        }
         await actions.resolveReportWithReply({
           description,
           photos: photoUrls,
+          ...(fileRefs.length > 0 ? { files: fileRefs } : {}),
           ...(options?.closeLine ? { closeLine: options.closeLine } : {}),
         });
         setReplyDraft("");
         setReplyPhotos([]);
+        setReplyFiles([]);
         if (options?.leaveAfter) {
           props.onNavigateBack?.();
         }
@@ -335,9 +429,11 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
     [
       actions,
       props,
+      replyFiles,
       replyPhotos,
       t.createTask?.resolveReportConfirmBody,
       t.errors?.error,
+      uploadReplyFiles,
       uploadReplyPhotos,
     ],
   );
@@ -405,11 +501,23 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
           return;
         }
       }
+      let fileRefs: { url: string; name: string }[] = [];
+      if (replyFiles.length > 0) {
+        fileRefs = await uploadReplyFiles(replyFiles);
+        if (!chosenPhotosAllUploaded(replyFiles.length, fileRefs.length)) {
+          Alert.alert(
+            "Files did not upload",
+            evidencePhotosFailedMessage(fileRefs.length, replyFiles.length),
+          );
+          return;
+        }
+      }
       if (detailDock.mode === "progress") {
         await actions.submitDockProgress({
           description,
           photos: photoUrls,
           completionPercentage: dockCompletionPercentage,
+          ...(fileRefs.length > 0 ? { files: fileRefs } : {}),
         });
         pendingSubmittedCompletionRef.current = dockCompletionPercentage;
         setSavedCompletionPercentage(dockCompletionPercentage);
@@ -417,10 +525,12 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
         await actions.replyToReport({
           description,
           photos: photoUrls,
+          ...(fileRefs.length > 0 ? { files: fileRefs } : {}),
         });
       }
       setReplyDraft("");
       setReplyPhotos([]);
+      setReplyFiles([]);
     } catch {
       Alert.alert(
         t.errors?.error || "Error",
@@ -437,16 +547,19 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
     detailDock,
     dockCompletionPercentage,
     replyDraft,
+    replyFiles,
     replyPhotos,
     t.createTask?.replyFailed,
     t.errors?.error,
     t.taskDetail?.failedToSubmitUpdate,
+    uploadReplyFiles,
     uploadReplyPhotos,
   ]);
 
   const resetProgressDockDraft = useCallback(() => {
     setReplyDraft("");
     setReplyPhotos([]);
+    setReplyFiles([]);
     setDockCompletionPercentage(savedCompletionPercentage);
   }, [savedCompletionPercentage]);
 
@@ -486,7 +599,7 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
       }
       Alert.alert(
         "Submit this update?",
-        "Leaving discards the note, photos, and unsaved %.",
+        "Leaving discards the note, photos, files, and unsaved %.",
         buttons,
       );
     },
@@ -527,6 +640,7 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
         !progressDockIsDirty({
           draft: replyDraft,
           photoCount: replyPhotos.length,
+          fileCount: replyFiles.length,
           completionPercentage: dockCompletionPercentage,
           savedCompletionPercentage,
         })
@@ -546,6 +660,7 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
     navigation,
     promptProgressDockLeave,
     replyDraft,
+    replyFiles.length,
     replyPhotos.length,
     savedCompletionPercentage,
   ]);
@@ -887,10 +1002,15 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
               sendLabel="Send"
               draft={replyDraft}
               photos={replyPhotos}
+              files={replyFiles}
               isSubmitting={isReplySubmitting}
               onChangeDraft={setReplyDraft}
               onAddPhotos={handleAddReplyPhotos}
+              onAddFile={() => {
+                void handleAddReplyFiles();
+              }}
               onRemovePhoto={handleRemoveReplyPhoto}
+              onRemoveFile={handleRemoveReplyFile}
               onSubmit={() => {
                 void handleSubmitReply();
               }}

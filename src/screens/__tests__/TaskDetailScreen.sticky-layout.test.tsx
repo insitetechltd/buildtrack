@@ -1451,4 +1451,62 @@ describe("TaskDetailScreen sticky layout", () => {
       get: () => originalIsPad,
     });
   });
+
+  it("sends a picked file with the progress note and keeps the camera", async () => {
+    (uploadFileWithVerification as jest.Mock).mockResolvedValue({
+      success: true,
+      file: { public_url: "company-1/task-updates/task-1/test-document.pdf" },
+    });
+    const submitDockProgress = jest.fn().mockResolvedValue(undefined);
+    mockUseTaskDetailViewAdapter.mockReturnValue({
+      output: createAdapterOutput({
+        detailDock: {
+          mode: "progress",
+          completionPercentage: 40,
+        },
+      }),
+      actions: {
+        ...createAdapterActions(),
+        submitDockProgress,
+      },
+    } as ReturnType<typeof useTaskDetailViewAdapter>);
+
+    const screen = render(<TaskDetailScreen taskId="task-1" onNavigateBack={jest.fn()} />);
+
+    expect(screen.getByTestId("report-reply-composer__photo")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("report-reply-composer__file"));
+
+    await waitFor(() => {
+      expect(screen.getByText("test-document.pdf")).toBeTruthy();
+    });
+
+    fireEvent.changeText(
+      screen.getByTestId("report-reply-composer__input"),
+      "Attached the spec",
+    );
+    fireEvent.press(screen.getByTestId("report-reply-composer__send"));
+
+    await waitFor(() => {
+      expect(submitDockProgress).toHaveBeenCalledWith({
+        description: "Attached the spec",
+        photos: [],
+        completionPercentage: 40,
+        files: [
+          {
+            url: "company-1/task-updates/task-1/test-document.pdf",
+            name: "test-document.pdf",
+          },
+        ],
+      });
+    });
+    expect(uploadFileWithVerification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        file: expect.objectContaining({
+          name: "test-document.pdf",
+          type: "application/pdf",
+        }),
+        entityType: "task-update",
+      }),
+    );
+  });
 });

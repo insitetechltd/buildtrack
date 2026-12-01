@@ -1,4 +1,5 @@
 import { useMemo, useEffect, useCallback, useState } from 'react';
+import { mergeDockFileAttachments, type DockFileRef } from '../../utils/mergeTaskAttachments';
 import { useTaskStore } from '../../state/taskStore.supabase';
 import { useAuthStore } from '../../state/authStore';
 import { useUserStore } from '../../state/userStore.supabase';
@@ -522,16 +523,22 @@ export function useTaskDetailViewAdapter({
       billingStatus?: BillingStatus;
       locationOnSite?: string;
     }) => Promise<void>;
-    replyToReport: (payload: { description: string; photos?: string[] }) => Promise<void>;
+    replyToReport: (payload: {
+      description: string;
+      photos?: string[];
+      files?: DockFileRef[];
+    }) => Promise<void>;
     submitDockProgress: (payload: {
       description: string;
       photos?: string[];
+      files?: DockFileRef[];
       completionPercentage: number;
     }) => Promise<void>;
     cancelDockReview: () => Promise<void>;
     resolveReportWithReply: (payload: {
       description: string;
       photos?: string[];
+      files?: DockFileRef[];
       closeLine?: 'acknowledgement' | 'reply';
     }) => Promise<void>;
     resolveReport: (note?: string) => Promise<void>;
@@ -601,6 +608,24 @@ export function useTaskDetailViewAdapter({
     if (taskId) await fetchTaskById(taskId);
     if (subTaskId) await fetchTaskById(subTaskId);
   }, [taskId, subTaskId, fetchTaskById]);
+
+  const appendDockFiles = useCallback(
+    async (targetTaskId: string, files?: DockFileRef[]) => {
+      if (!files?.length) {
+        return;
+      }
+      const latest = useTaskStore.getState().tasks.find((item) => item.id === targetTaskId);
+      const existing = Array.isArray(latest?.attachments) ? latest.attachments : [];
+      const next = mergeDockFileAttachments(existing, files);
+      if (next.length === existing.length) {
+        return;
+      }
+      await updateTask(targetTaskId, {
+        attachments: next as Task["attachments"],
+      });
+    },
+    [updateTask],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -1625,17 +1650,23 @@ export function useTaskDetailViewAdapter({
         await taskStore.triageTask(task.id, payload, user.id);
         await fetchTask();
       },
-      replyToReport: async (payload: { description: string; photos?: string[] }) => {
+      replyToReport: async (payload: {
+        description: string;
+        photos?: string[];
+        files?: DockFileRef[];
+      }) => {
         await addAssignerComment(task.id, {
           description: payload.description,
           photos: payload.photos || [],
           userId: user.id,
         });
+        await appendDockFiles(task.id, payload.files);
         await fetchTask();
       },
       submitDockProgress: async (payload: {
         description: string;
         photos?: string[];
+        files?: DockFileRef[];
         completionPercentage: number;
       }) => {
         const calculatedStatus: TaskStatus =
@@ -1656,6 +1687,8 @@ export function useTaskDetailViewAdapter({
         } else {
           await addTaskUpdate(task.id, updatePayload);
         }
+
+        await appendDockFiles(isViewingSubTask && subTaskId ? subTaskId : task.id, payload.files);
 
         // At 100%, dock Send also submits for review (bottom dock owns this).
         // Description is required by the composer before Send fires.
@@ -1690,6 +1723,7 @@ export function useTaskDetailViewAdapter({
       resolveReportWithReply: async (payload: {
         description: string;
         photos?: string[];
+        files?: DockFileRef[];
         closeLine?: 'acknowledgement' | 'reply';
       }) => {
         await taskStore.resolveReportWithReply(task.id, user.id, {
@@ -1697,6 +1731,7 @@ export function useTaskDetailViewAdapter({
           photos: payload.photos,
           ...(payload.closeLine ? { closeLine: payload.closeLine } : {}),
         });
+        await appendDockFiles(task.id, payload.files);
         // Comment insert refreshes a still-fresh cache, then resolve adds
         // issue_resolved. An unforced fetch would skip that row.
         await fetchTaskById(task.id, true);

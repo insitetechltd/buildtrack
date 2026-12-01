@@ -72,6 +72,7 @@ function mapProjectStatusToToken(status: Project["status"] | string): StatusSema
 
 function isPreAcceptanceTaskStatus(status: string): boolean {
   return (
+    status === "reported" ||
     status === "new" ||
     status === "not_started" ||
     status === "assigned" ||
@@ -507,9 +508,10 @@ export function useDashboardViewAdapter(): DashboardViewAdapterHookResult {
         }
       }
 
-      // Legacy 6 bucket logic
+      // Legacy 6 bucket logic — peer-visible rows (report-up) count as outbox/team.
       const isAssignedToMe = (task.assignedTo ?? []).includes(currentUserId);
       const isAssignedByMe = task.assignedBy === currentUserId;
+      const isPeerVisible = !isAssignedToMe && !isAssignedByMe;
 
       if (isAssignedToMe && !isTerminalTaskStatus(task.status)) {
         if (isPreAcceptanceTaskStatus(task.status)) {
@@ -524,7 +526,7 @@ export function useDashboardViewAdapter(): DashboardViewAdapterHookResult {
         }
       }
 
-      if (isAssignedByMe && !isAssignedToMe && !isTerminalTaskStatus(task.status)) {
+      if ((isAssignedByMe || isPeerVisible) && !isAssignedToMe && !isTerminalTaskStatus(task.status)) {
         if (isPreAcceptanceTaskStatus(task.status)) {
           outboxNewCount++;
           if (overdue) outboxNewOverdueCount++;
@@ -692,13 +694,13 @@ export function useDashboardViewAdapter(): DashboardViewAdapterHookResult {
       }
 
       const isAssignedToMe = (task.assignedTo ?? []).includes(currentUserId);
-      const isAssignedByMe = task.assignedBy === currentUserId;
 
+      // Match Tasks tab peer routing: manager/admin-visible work that is neither
+      // assigned to me nor by me (e.g. worker report-up with empty assignees)
+      // still belongs in Team Queue so PM/CA can triage it.
       if (isAssignedToMe) {
         queueCounts.my_queue[bucket] += 1;
-      }
-
-      if (isAssignedByMe && !isAssignedToMe) {
+      } else {
         queueCounts.team_queue[bucket] += 1;
       }
     });

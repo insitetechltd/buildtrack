@@ -632,6 +632,39 @@ describe("TaskDetailScreen sticky layout", () => {
     );
   });
 
+  it("puts filer Archive inside the report plus menu", () => {
+    mockReportDialExpanded.current = true;
+    mockUseTaskDetailViewAdapter.mockReturnValue({
+      output: createAdapterOutput({
+        detailDock: {
+          mode: "report_reply",
+          completionPercentage: 0,
+        },
+        actionItems: [
+          {
+            id: "secondary-action-archive",
+            actionId: "archive_task",
+            label: "Archive",
+            icon: "archive-outline",
+            isDisabled: false,
+            density: "standard",
+            structuralState: "ready",
+          },
+        ],
+      }),
+      actions: createAdapterActions(),
+    } as ReturnType<typeof useTaskDetailViewAdapter>);
+
+    const screen = render(<TaskDetailScreen taskId="task-1" onNavigateBack={jest.fn()} />);
+
+    expect(screen.queryByTestId("report-reply-composer__archive")).toBeNull();
+    expect(screen.getByTestId("report-triage-speed-dial__archive")).toBeTruthy();
+    expect(screen.getByTestId("report-triage-speed-dial__resolve")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("report-triage-speed-dial__archive"));
+    expect(screen.getByTestId("task-detail__archive-confirm")).toBeTruthy();
+  });
+
   it("worker resolve requires text before upload", () => {
     mockReportDialExpanded.current = true;
     const actions = createAdapterActions();

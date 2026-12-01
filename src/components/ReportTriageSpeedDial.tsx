@@ -15,7 +15,7 @@ import {
   useReportTriageDialExpanded,
 } from "../navigation/reportTriageSpeedDialStore";
 
-/** Reply lives in the Unified Triage Dock — dial is Create task / Resolve only. */
+/** Reply lives in the dock. The plus holds Create task / Resolve, and Archive for the filer. */
 export type ReportTriageDialAction = "create_task" | "resolve";
 
 export type ReportSpeedDialVariant = "pm_triage" | "worker_report";
@@ -29,9 +29,13 @@ type ReportTriageSpeedDialProps = {
   onPmResolve?: () => void;
   /**
    * Worker report dial: Resolve with the dock comment (required).
-   * Opens when worker taps leading +.
+   * Opens when the filer or PM taps the + beside Send.
    */
   onResolveWithComment?: () => void;
+  /**
+   * Filer of an unanswered report. Archive lives in the + menu, not on the dock row.
+   */
+  onArchive?: () => void;
   variant?: ReportSpeedDialVariant;
   /**
    * Height of the Unified Triage Dock above the home indicator so satellites
@@ -42,13 +46,15 @@ type ReportTriageSpeedDialProps = {
 
 /**
  * Reported Task Detail speed dial.
- * PM: Create task / Resolve. Worker: Resolve with comment.
- * Anchored above the dock's leading "+" control.
+ * PM: Create task / Resolve. Filer: Resolve with comment, plus Archive
+ * when the open report has no recipient reply yet.
+ * Anchored above the dock's "+" , which sits just left of Send.
  */
 export function ReportTriageSpeedDial({
   onChoose,
   onPmResolve,
   onResolveWithComment,
+  onArchive,
   variant = "pm_triage",
   dockHeight = 56,
 }: ReportTriageSpeedDialProps) {
@@ -90,6 +96,11 @@ export function ReportTriageSpeedDial({
     onResolveWithComment?.();
   }, [collapse, onResolveWithComment]);
 
+  const handleArchive = useCallback(() => {
+    collapse();
+    onArchive?.();
+  }, [collapse, onArchive]);
+
   if (!expanded) {
     return null;
   }
@@ -118,26 +129,44 @@ export function ReportTriageSpeedDial({
           style={[styles.dialColumn, { bottom: bottomOffset }]}
         >
           {isWorker ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                t.createTask?.resolveReport || "Resolve with comment"
-              }
-              onPress={handleWorkerResolve}
-              style={styles.satellite}
-              testID="report-triage-speed-dial__resolve"
-            >
-              <View style={styles.satelliteIcon}>
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={20}
-                  color="#08576E"
-                />
-              </View>
-              <Text style={styles.satelliteLabel} numberOfLines={1}>
-                {t.createTask?.resolveReport || "Resolve"}
-              </Text>
-            </Pressable>
+            <>
+              {onArchive ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Archive"
+                  onPress={handleArchive}
+                  style={styles.satellite}
+                  testID="report-triage-speed-dial__archive"
+                >
+                  <View style={styles.satelliteIcon}>
+                    <Ionicons name="archive-outline" size={20} color="#08576E" />
+                  </View>
+                  <Text style={styles.satelliteLabel} numberOfLines={1}>
+                    Archive
+                  </Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  t.createTask?.resolveReport || "Resolve with comment"
+                }
+                onPress={handleWorkerResolve}
+                style={styles.satellite}
+                testID="report-triage-speed-dial__resolve"
+              >
+                <View style={styles.satelliteIcon}>
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={20}
+                    color="#08576E"
+                  />
+                </View>
+                <Text style={styles.satelliteLabel} numberOfLines={1}>
+                  {t.createTask?.resolveReport || "Resolve"}
+                </Text>
+              </Pressable>
+            </>
           ) : (
             <>
               <Pressable
@@ -193,8 +222,8 @@ const styles = StyleSheet.create({
   },
   dialColumn: {
     position: "absolute",
-    left: 12,
-    alignItems: "flex-start",
+    right: 12 + 44 + 8,
+    alignItems: "flex-end",
     gap: 10,
   },
   satellite: {

@@ -567,6 +567,7 @@ export const en = {
     addUpdate: "Add Update",
     updateDescription: "Update Description",
     updateDescriptionPlaceholder: "Describe what you've done...",
+    commentPlaceholder: "Comment...",
     completionPercentage: "Completion Percentage",
     compPercent: "Comp. %",
     markAsComplete: "Mark as Complete",

@@ -606,15 +606,15 @@ function CompletionScrubButton({
 
 /**
  * Task Detail dock (approach B) — stays on the screen, not the root tab bar.
- * Report:   [+] · [text + file] · [camera] · [send]
- * Progress: [camera] · [text + file] · [% circle, same press every time] · [send when the note has text]
- * Awaiting: [% locked] · [Cancel review] · [cam locked] · [✓ locked]
- * Review:   [% locked] · [Reject] · [Accept]
+ * Report:   [camera] · [text, file on the right while empty] · [+] · [send]
+ * Progress: [camera] · [text, file on the right while empty] · [% circle, same press every time] · [send when the note has text]
+ * Awaiting: [cam locked] · [Cancel review] · [% locked] · [✓ locked]
+ * Review:   [Reject] · [Accept] · [% locked]
  * Archive:  [Archive]
  */
 export default function ReportReplyComposer({
   mode = "report_reply",
-  placeholder = "Write a reply…",
+  placeholder = "Comment...",
   sendLabel = "Send",
   isSubmitting = false,
   draft,
@@ -760,8 +760,6 @@ export default function ReportReplyComposer({
   const showProgressScrubTrailing =
     isProgressMode && Boolean(onChangeCompletionPercentage);
   const noteHasText = draft.trim().length > 0;
-  // Report / awaiting keep leading % (locked) and trailing camera+send.
-  const showLeadingCompletion = showCompletion && !isProgressMode;
 
   const handleProgressScrubSessionStart = useCallback(() => {
     if (isSubmitting) {
@@ -769,6 +767,42 @@ export default function ReportReplyComposer({
     }
     Keyboard.dismiss();
   }, [isSubmitting]);
+
+  const triageButton = showLeadingFab ? (
+    <Pressable
+      testID="report-reply-composer__triage_action"
+      accessibilityRole="button"
+      accessibilityLabel={
+        onPressTriageActions
+          ? isTriageDialOpen
+            ? "Close triage options"
+            : "Open triage options"
+          : "Add to report"
+      }
+      onPress={handleLeadingFabPress}
+      disabled={leadingFabLocked}
+      hitSlop={4}
+      style={
+        leadingFabLocked
+          ? DOCK_CIRCLE_LOCKED
+          : isTriageDialOpen
+            ? {
+                ...DOCK_CIRCLE,
+                borderColor: "#08576E",
+                backgroundColor: "#08576E",
+              }
+            : DOCK_CIRCLE_IDLE
+      }
+    >
+      <Ionicons
+        name={isTriageDialOpen ? "close" : "add"}
+        size={22}
+        color={
+          leadingFabLocked ? "#94a3b8" : isTriageDialOpen ? "#ffffff" : "#08576E"
+        }
+      />
+    </Pressable>
+  ) : null;
 
   const photoButton = !isReviewDecision ? (
     <Pressable
@@ -945,79 +979,12 @@ export default function ReportReplyComposer({
         </ScrollView>
       ) : null}
 
-      {mode === "report_reply" && onArchive ? (
-        <Pressable
-          testID="report-reply-composer__archive"
-          accessibilityRole="button"
-          accessibilityLabel="Archive task"
-          onPress={handleArchive}
-          disabled={isSubmitting}
-          className="mx-3 mt-2 min-h-[44px] items-center justify-center rounded-2xl border border-slate-300 bg-slate-900 px-3"
-        >
-          <Text className="text-base font-semibold text-white">Archive</Text>
-        </Pressable>
-      ) : null}
-
       <View
         className="flex-row items-end gap-2 overflow-visible px-3 pt-2.5"
         style={{ paddingBottom: bottomPad }}
       >
-        {showLeadingFab ? (
-          <Pressable
-            testID="report-reply-composer__triage_action"
-            accessibilityRole="button"
-            accessibilityLabel={
-              onPressTriageActions
-                ? isTriageDialOpen
-                  ? "Close triage options"
-                  : "Open triage options"
-                : "Add to report"
-            }
-            onPress={handleLeadingFabPress}
-            disabled={leadingFabLocked}
-            hitSlop={4}
-            style={
-              leadingFabLocked
-                ? DOCK_CIRCLE_LOCKED
-                : isTriageDialOpen
-                  ? {
-                      ...DOCK_CIRCLE,
-                      borderColor: "#08576E",
-                      backgroundColor: "#08576E",
-                    }
-                  : DOCK_CIRCLE_IDLE
-            }
-          >
-            <Ionicons
-              name={isTriageDialOpen ? "close" : "add"}
-              size={22}
-              color={
-                leadingFabLocked
-                  ? "#94a3b8"
-                  : isTriageDialOpen
-                    ? "#ffffff"
-                    : "#08576E"
-              }
-            />
-          </Pressable>
-        ) : null}
-
-        {/* Progress: camera leads. Report/awaiting keep prior order. */}
-        {isProgressMode ? photoButton : null}
-
-        {showLeadingCompletion ? (
-          showLockedCompletion ? (
-            <View
-              testID="report-reply-composer__completion"
-              accessibilityLabel={`Completion ${completionPercentage} percent (locked)`}
-              style={DOCK_CIRCLE_LOCKED}
-            >
-              <Text className="text-[11px] font-bold text-slate-400">
-                {completionPercentage}%
-              </Text>
-            </View>
-          ) : null
-        ) : null}
+        {/* Camera stays on the left for every bar that has one. */}
+        {photoButton}
 
         {isReviewDecision ? (
           <>
@@ -1059,6 +1026,17 @@ export default function ReportReplyComposer({
                 <Text className="text-base font-semibold text-white">Accept</Text>
               )}
             </Pressable>
+            {showLockedCompletion ? (
+              <View
+                testID="report-reply-composer__completion"
+                accessibilityLabel={`Completion ${completionPercentage} percent (locked)`}
+                style={DOCK_CIRCLE_LOCKED}
+              >
+                <Text className="text-[11px] font-bold text-slate-400">
+                  {completionPercentage}%
+                </Text>
+              </View>
+            ) : null}
           </>
         ) : isAwaitingReview ? (
           <Pressable
@@ -1089,7 +1067,21 @@ export default function ReportReplyComposer({
               focused ? "border-[#0D6E87] bg-white" : "border-slate-200",
             )}
           >
-            {onAddFile ? (
+            <TextInput
+              ref={inputRef}
+              testID="report-reply-composer__input"
+              value={draft}
+              onChangeText={onChangeDraft}
+              placeholder={placeholder}
+              placeholderTextColor="#94a3b8"
+              multiline
+              editable={!isSubmitting}
+              onFocus={handleFocusInput}
+              onBlur={() => setFocused(false)}
+              className="max-h-28 flex-1 text-base text-slate-900"
+              style={{ paddingTop: Platform.OS === "ios" ? 8 : 6, paddingBottom: 6 }}
+            />
+            {onAddFile && !noteHasText ? (
               <Pressable
                 testID="report-reply-composer__file"
                 accessibilityRole="button"
@@ -1105,7 +1097,7 @@ export default function ReportReplyComposer({
                   height: 36,
                   alignItems: "center",
                   justifyContent: "center",
-                  marginRight: 4,
+                  marginLeft: 4,
                 }}
               >
                 <Ionicons
@@ -1115,20 +1107,6 @@ export default function ReportReplyComposer({
                 />
               </Pressable>
             ) : null}
-            <TextInput
-              ref={inputRef}
-              testID="report-reply-composer__input"
-              value={draft}
-              onChangeText={onChangeDraft}
-              placeholder={placeholder}
-              placeholderTextColor="#94a3b8"
-              multiline
-              editable={!isSubmitting}
-              onFocus={handleFocusInput}
-              onBlur={() => setFocused(false)}
-              className="max-h-28 flex-1 text-base text-slate-900"
-              style={{ paddingTop: Platform.OS === "ios" ? 8 : 6, paddingBottom: 6 }}
-            />
           </View>
         )}
 
@@ -1138,9 +1116,22 @@ export default function ReportReplyComposer({
             {progressScrubTrailing}
             {sendButton}
           </>
+        ) : isAwaitingReview ? (
+          <>
+            <View
+              testID="report-reply-composer__completion"
+              accessibilityLabel={`Completion ${completionPercentage} percent (locked)`}
+              style={DOCK_CIRCLE_LOCKED}
+            >
+              <Text className="text-[11px] font-bold text-slate-400">
+                {completionPercentage}%
+              </Text>
+            </View>
+            {sendButton}
+          </>
         ) : !isReviewDecision ? (
           <>
-            {photoButton}
+            {triageButton}
             {sendButton}
           </>
         ) : null}

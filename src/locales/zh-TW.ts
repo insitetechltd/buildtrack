@@ -566,6 +566,7 @@ export const zhTW = {
     addUpdate: "新增進度更新",
     updateDescription: "更新說明",
     updateDescriptionPlaceholder: "請描述你已完成嘅事項...",
+    commentPlaceholder: "留言...",
     completionPercentage: "完成百分比",
     compPercent: "完成率",
     markAsComplete: "標記為完成",

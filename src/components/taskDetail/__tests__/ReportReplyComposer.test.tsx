@@ -120,12 +120,33 @@ describe("ReportReplyComposer", () => {
     );
 
     expect(screen.getByTestId("report-reply-composer__photo")).toBeTruthy();
+    const emptyOrder = JSON.stringify(screen.toJSON());
+    expect(emptyOrder.indexOf('report-reply-composer__input"')).toBeLessThan(
+      emptyOrder.indexOf('report-reply-composer__file"'),
+    );
     fireEvent.press(screen.getByTestId("report-reply-composer__file"));
     expect(onAddFile).toHaveBeenCalledTimes(1);
     expect(onAddPhotos).not.toHaveBeenCalled();
     expect(screen.getByText("spec.pdf")).toBeTruthy();
     fireEvent.press(screen.getByTestId("report-reply-composer__file_remove_0"));
     expect(onRemoveFile).toHaveBeenCalledWith(0);
+
+    screen.rerender(
+      <ReportReplyComposer
+        mode="progress"
+        draft="Sealed the joint"
+        photos={[]}
+        files={[{ uri: "file://spec.pdf", fileName: "spec.pdf", kind: "file" }]}
+        onChangeDraft={jest.fn()}
+        onAddPhotos={onAddPhotos}
+        onAddFile={onAddFile}
+        onRemovePhoto={jest.fn()}
+        onRemoveFile={onRemoveFile}
+        onSubmit={jest.fn()}
+      />,
+    );
+    expect(screen.queryByTestId("report-reply-composer__file")).toBeNull();
+    expect(screen.getByText("spec.pdf")).toBeTruthy();
   });
 
   it("disables send until draft has text", () => {
@@ -187,7 +208,7 @@ describe("ReportReplyComposer", () => {
     expect(onPressTriageActions).toHaveBeenCalledTimes(1);
   });
 
-  it("uses B order: + before text before camera before send; no % in report mode", () => {
+  it("uses camera, text, plus, then send; no % in report mode", () => {
     const screen = render(
       <ReportReplyComposer
         mode="report_reply"
@@ -206,6 +227,14 @@ describe("ReportReplyComposer", () => {
     expect(screen.getByTestId("report-reply-composer__photo")).toBeTruthy();
     expect(screen.getByTestId("report-reply-composer__send")).toBeTruthy();
     expect(screen.queryByTestId("report-reply-composer__completion")).toBeNull();
+    const order = JSON.stringify(screen.toJSON());
+    const cameraAt = order.indexOf('report-reply-composer__photo"');
+    const textAt = order.indexOf('report-reply-composer__input"');
+    const plusAt = order.indexOf('report-reply-composer__triage_action"');
+    const sendAt = order.indexOf('report-reply-composer__send"');
+    expect(cameraAt).toBeLessThan(textAt);
+    expect(textAt).toBeLessThan(plusAt);
+    expect(plusAt).toBeLessThan(sendAt);
   });
 
   it("progress dock keeps the percent circle when the note can send", () => {
@@ -527,6 +556,15 @@ describe("ReportReplyComposer", () => {
 
     expect(screen.getByTestId("report-reply-composer__cancel_review")).toBeTruthy();
     expect(screen.queryByTestId("report-reply-composer__input")).toBeNull();
+    const order = JSON.stringify(screen.toJSON());
+    const cameraAt = order.indexOf("report-reply-composer__photo");
+    const cancelAt = order.indexOf("report-reply-composer__cancel_review");
+    const percentAt = order.indexOf("report-reply-composer__completion");
+    const checkAt = order.indexOf("report-reply-composer__send");
+    expect(cameraAt).toBeGreaterThan(-1);
+    expect(cameraAt).toBeLessThan(cancelAt);
+    expect(cancelAt).toBeLessThan(percentAt);
+    expect(percentAt).toBeLessThan(checkAt);
     fireEvent.press(screen.getByTestId("report-reply-composer__photo"));
     fireEvent.press(screen.getByTestId("report-reply-composer__send"));
     expect(onAddPhotos).not.toHaveBeenCalled();
@@ -560,6 +598,12 @@ describe("ReportReplyComposer", () => {
     expect(screen.queryByTestId("report-reply-composer__send")).toBeNull();
     expect(screen.queryByTestId("report-reply-composer__photo")).toBeNull();
     expect(screen.getByText("100%")).toBeTruthy();
+    const reviewOrder = JSON.stringify(screen.toJSON());
+    const rejectAt = reviewOrder.indexOf("report-reply-composer__reject");
+    const acceptAt = reviewOrder.indexOf("report-reply-composer__approve");
+    const percentAt = reviewOrder.indexOf("report-reply-composer__completion");
+    expect(rejectAt).toBeLessThan(acceptAt);
+    expect(acceptAt).toBeLessThan(percentAt);
 
     fireEvent.press(screen.getByTestId("report-reply-composer__approve"));
     fireEvent.press(screen.getByTestId("report-reply-composer__reject"));

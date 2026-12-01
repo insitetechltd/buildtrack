@@ -163,6 +163,9 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
   const isPmReportTriage = Boolean(output.reportTriage);
   const showWorkerReportFab = isReportDock && !isPmReportTriage;
   const showReportSpeedDial = isPmReportTriage || showWorkerReportFab;
+  const filerCanArchiveReport =
+    showWorkerReportFab &&
+    output.actionItems.some((item) => item.actionId === "archive_task");
   const isProgressDock = detailDock?.mode === "progress";
   const progressDockDirty =
     Boolean(isProgressDock) &&
@@ -994,11 +997,7 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
           {showDetailDock && detailDock ? (
             <ReportReplyComposer
               mode={detailDock.mode}
-              placeholder={
-                detailDock.mode === "progress"
-                  ? t.taskDetail?.updateDescriptionPlaceholder || "Describe what you've done..."
-                  : t.createTask?.replyPlaceholder || "Write a reply to the reporter…"
-              }
+              placeholder={t.taskDetail?.commentPlaceholder || "Comment..."}
               sendLabel="Send"
               draft={replyDraft}
               photos={replyPhotos}
@@ -1036,9 +1035,7 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
                   : undefined
               }
               onArchive={
-                detailDock.mode === "archive" ||
-                (detailDock.mode === "report_reply" &&
-                  output.actionItems.some((item) => item.actionId === "archive_task"))
+                detailDock.mode === "archive"
                   ? () => {
                       setIsArchiveConfirmVisible(true);
                     }
@@ -1084,6 +1081,13 @@ export default function TaskDetailScreen(props: TaskDetailScreenProps) {
           dockHeight={REPORT_REPLY_DOCK_HEIGHT}
           onResolveWithComment={
             showWorkerReportFab ? handleWorkerResolveWithComment : undefined
+          }
+          onArchive={
+            filerCanArchiveReport
+              ? () => {
+                  setIsArchiveConfirmVisible(true);
+                }
+              : undefined
           }
           onPmResolve={isPmReportTriage ? handlePmResolve : undefined}
           onChoose={(action) => {

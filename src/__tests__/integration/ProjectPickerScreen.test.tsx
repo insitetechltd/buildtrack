@@ -80,6 +80,9 @@ jest.mock("@/utils/useTranslation", () => ({
       yourProjects: "Your Projects",
       noProjectsAvailable: "No projects available",
       noProjectsMessage: "Projects will appear here once available.",
+      searchProjects: "Search projects...",
+      noProjectsFound: "No projects found",
+      tryAdjustingSearch: "Try adjusting your search or filters",
     },
   }),
 }));
@@ -152,5 +155,38 @@ describe("ProjectPickerScreen", () => {
     fireEvent.press(screen.getByTestId("project-picker__row-project-1"));
 
     expect(mockHandleSelect).toHaveBeenCalledWith("project-1");
+  });
+
+  it("filters projects from the search bar", () => {
+    const { useProjectPickerViewAdapter } = require("@/ui/viewAdapters/useProjectPickerViewAdapter");
+    const current = useProjectPickerViewAdapter();
+    useProjectPickerViewAdapter.mockReturnValue({
+      ...current,
+      output: {
+        ...current.output,
+        projectItems: [
+          current.output.projectItems[0],
+          {
+            ...current.output.projectItems[0],
+            id: "project-picker:project-2",
+            projectId: "project-2",
+            title: "Harbour Tower",
+            description: "Fit-out",
+            statusLabel: "Planning",
+          },
+        ],
+      },
+    });
+
+    const screen = render(<ProjectPickerScreen onNavigateBack={jest.fn()} />);
+
+    expect(screen.getByText("North Tower")).toBeTruthy();
+    expect(screen.getByText("Harbour Tower")).toBeTruthy();
+
+    fireEvent.changeText(screen.getByTestId("project-picker__search"), "harbour");
+
+    expect(screen.queryByText("North Tower")).toBeNull();
+    expect(screen.getByText("Harbour Tower")).toBeTruthy();
+    expect(screen.getByText("Your Projects (1)")).toBeTruthy();
   });
 });

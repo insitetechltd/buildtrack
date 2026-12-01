@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, ScrollView, Pressable } from "react-native";
+import React, { useState } from "react";
+import { View, Text, ScrollView, Pressable, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -37,6 +37,15 @@ export default function ProjectPickerScreen({
     allowBack,
     onNavigateBack,
   });
+  const [searchQuery, setSearchQuery] = useState("");
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleProjects = normalizedQuery
+    ? output.projectItems.filter((project) => {
+        const haystack = `${project.title} ${project.description} ${project.statusLabel}`.toLowerCase();
+        return haystack.includes(normalizedQuery);
+      })
+    : output.projectItems;
+  const hasProjects = output.projectItems.length > 0;
 
   return (
     <SafeAreaView
@@ -53,12 +62,35 @@ export default function ProjectPickerScreen({
         onNavigateToProjectPicker={onNavigateToProjectPicker}
       />
 
-      <ScrollView testID="projectPicker-scroll" className="flex-1 px-6 py-4">
+      {hasProjects ? (
+        <View className="px-6 pt-4">
+          <TextInput
+            testID="project-picker__search"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t.projects.searchProjects}
+            placeholderTextColor={isDarkMode ? "#94a3b8" : "#9ca3af"}
+            autoCorrect={false}
+            autoCapitalize="none"
+            clearButtonMode="while-editing"
+            className={cn(
+              "rounded-lg border px-4 py-3 text-base",
+              isDarkMode ? "border-slate-700 bg-slate-800 text-white" : "border-gray-200 bg-white text-gray-900",
+            )}
+          />
+        </View>
+      ) : null}
+
+      <ScrollView
+        testID="projectPicker-scroll"
+        className="flex-1 px-6 py-4"
+        keyboardShouldPersistTaps="handled"
+      >
         <Text className={cn(
           "text-sm font-semibold uppercase mb-2 mt-2",
           isDarkMode ? "text-slate-400" : "text-gray-500"
         )}>
-          {t.projects.yourProjects} ({output.projectItems.length})
+          {t.projects.yourProjects} ({visibleProjects.length})
         </Text>
 
         {output.projectItems.length === 0 ? (
@@ -90,8 +122,23 @@ export default function ProjectPickerScreen({
               </Pressable>
             ) : null}
           </View>
+        ) : visibleProjects.length === 0 ? (
+          <View className="items-center justify-center py-16">
+            <Text className={cn(
+              "text-xl font-medium",
+              isDarkMode ? "text-slate-400" : "text-gray-500"
+            )}>
+              {t.projects.noProjectsFound}
+            </Text>
+            <Text className={cn(
+              "text-center mt-2 px-8",
+              isDarkMode ? "text-slate-500" : "text-gray-400"
+            )}>
+              {t.projects.tryAdjustingSearch}
+            </Text>
+          </View>
         ) : (
-          output.projectItems.map((project) => (
+          visibleProjects.map((project) => (
             <Pressable
               key={project.projectId}
               testID={`project-picker__row-${project.projectId}`}

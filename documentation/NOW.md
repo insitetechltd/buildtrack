@@ -6,7 +6,7 @@
 
 ## Current status (2026-12-01) — read this first
 
-**App on `main`:** Taskr **1.1.5**, `app.json` build **304**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **304** (the filer can edit an open report and archive it before a reply).
+**App on `main`:** Taskr **1.1.5**, `app.json` build **305**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **305** (a Files row opens the file under the picked name; the project picker can search; a file can be attached from the task dock).
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 
@@ -30,6 +30,7 @@
 | 302 | Report-up goes to a chosen PM; Recent Activity shows it for the filer and that PM; Active includes the report | `f496d0e` |
 | 303 | A report shows Reported by the filer and Reported to the PM | `66b7663` |
 | 304 | The filer can edit an open report and archive it before a reply | `18b8d7f` |
+| 305 | Files open under the picked name; project picker search; a file can be attached from the task dock | `3790530` |
 
 **On `main` after TF 294 (not in any binary):** `M-REPORT-01` Closed 2026-10-06 (`c264ba2`, ledger `732c123`). A close needs a typed note. Photos stay with that note. Manager line: “Issue resolved by {name}: Resolved with reply”. Worker line: “Issue acknowledged and closed by {name}”. UI-08 Maestro note readback is prepared and still PARTIAL (no DEV journey pass).
 
@@ -46,6 +47,8 @@
 **Shelved:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30.
 
 ---
+
+**This session — CBP TF 305 submitted (2026-12-01):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `3790530` (file open `696cb53`, project search `b8d1e47`, dock file `3790530`). Local `./build-local.sh ios production` → IPA **v1.1.5 (305)** `.eas/artifacts/build-1796134884837.ipa` (CFBundleVersion 305; bundle `com.buildtrack.app.local`; S4 PASS sha256 `cb48f439d18f8f2100ed75865002fe646de504e8118893040f9da1ff59853a2d`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/17bc7e20-35b3-42cd-9631-4dd08ee962cb (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **305**. A Files row opens the file and shows the name that was picked. The project picker has search. The task dock can attach a file.
 
 **This session — CBP TF 304 submitted (2026-12-01):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `18b8d7f`. Local `./build-local.sh ios production` → IPA **v1.1.5 (304)** `.eas/artifacts/build-1796130369058.ipa` (CFBundleVersion 304; bundle `com.buildtrack.app.local`; S4 PASS sha256 `97fabca356e3596f0bc53883970b05c5a9c42816c7f95b4070b09da704fafc6a`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/3e53e0bc-097b-41b1-92bf-ec8b42964bc9 (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **304**. The filer can edit an open report and archive it before a reply.
 

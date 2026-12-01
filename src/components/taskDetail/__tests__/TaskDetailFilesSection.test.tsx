@@ -99,4 +99,68 @@ describe("TaskDetailFilesSection", () => {
     expect(screen.getByText("2 / 2")).toBeTruthy();
     expect(screen.getByTestId("fullscreen-image-viewer__image").props.contentFit).toBe("contain");
   });
+
+  it("opens a document from the Files section", async () => {
+    const WebBrowser = require("expo-web-browser");
+    const openBrowserAsync = jest
+      .spyOn(WebBrowser, "openBrowserAsync")
+      .mockResolvedValue({ type: "opened" });
+
+    const screen = render(
+      <TaskDetailFilesSection
+        photosTitle="Photos"
+        filesTitle="Files"
+        files={[
+          {
+            id: "spec",
+            name: "spec.pdf",
+            uri: "https://cdn.example.com/spec.pdf",
+            kind: "pdf",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.press(screen.getByTestId("task-detail__files__row-spec"));
+    await Promise.resolve();
+
+    expect(openBrowserAsync).toHaveBeenCalledWith("https://cdn.example.com/spec.pdf");
+    openBrowserAsync.mockRestore();
+  });
+
+  it("opens a stored file through a fresh signed URL", async () => {
+    const FileUpload = require("@/api/fileUploadService");
+    const WebBrowser = require("expo-web-browser");
+    const createSigned = jest
+      .spyOn(FileUpload, "createSignedFileUrl")
+      .mockResolvedValue("https://signed.example/spec.pdf");
+    const openBrowserAsync = jest
+      .spyOn(WebBrowser, "openBrowserAsync")
+      .mockResolvedValue({ type: "opened" });
+    const pointer = "company-1/tasks/task-1/1718524800000-spec.pdf";
+
+    const screen = render(
+      <TaskDetailFilesSection
+        photosTitle="Photos"
+        filesTitle="Files"
+        files={[
+          {
+            id: "spec",
+            name: "spec.pdf",
+            uri: pointer,
+            kind: "pdf",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.press(screen.getByTestId("task-detail__files__row-spec"));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(createSigned).toHaveBeenCalledWith(pointer);
+    expect(openBrowserAsync).toHaveBeenCalledWith("https://signed.example/spec.pdf");
+    createSigned.mockRestore();
+    openBrowserAsync.mockRestore();
+  });
 });

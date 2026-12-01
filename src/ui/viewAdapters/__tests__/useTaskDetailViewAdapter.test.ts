@@ -1895,6 +1895,57 @@ describe("useTaskDetailViewAdapter", () => {
     });
   });
 
+  it("shows the original file name in the Files section, not the storage pointer", () => {
+    const { useTaskStore } = require("@/state/taskStore.supabase");
+
+    useTaskStore.mockReturnValue({
+      tasks: [
+        {
+          id: "task-file-pointer",
+          title: "File pointer",
+          projectId: "project-1",
+          assignedTo: ["user-1"],
+          assignedBy: "manager-1",
+          dueDate,
+          status: "in_progress",
+          priority: "medium",
+          category: "general",
+          description: "A stored document.",
+          attachments: [
+            "company-1/tasks/task-file-pointer/1718524800000-Site%20Plan.pdf",
+          ],
+          tags: [],
+          updates: [],
+          activities: [],
+          completionPercentage: 0,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      fetchTaskById: jest.fn().mockResolvedValue(undefined),
+      acceptTask: jest.fn(),
+      declineTask: jest.fn(),
+      submitTaskForReview: jest.fn(),
+      acceptTaskCompletion: jest.fn(),
+      acceptSubTaskCompletion: jest.fn(),
+      submitSubTaskForReview: jest.fn(),
+      acceptSubTask: jest.fn(),
+      declineSubTask: jest.fn(),
+      cancelTask: jest.fn(),
+      updateTask: mockUpdateTask,
+    });
+
+    const { result } = renderHook(() =>
+      useTaskDetailViewAdapter({
+        taskId: "task-file-pointer",
+      }),
+    );
+
+    expect(result.current.output.files[0]).toMatchObject({
+      name: "Site Plan.pdf",
+      kind: "pdf",
+    });
+  });
+
   it("marks child-task activity rows with lightweight subtask context inside the main activity thread", () => {
     const { result } = renderHook(() =>
       useTaskDetailViewAdapter({

@@ -525,7 +525,7 @@ export interface TaskDetailFileModel {
   id: string;
   name: string;
   uri: string;
-  /** Photos open in the viewer. PDF and other files stay read-only rows. */
+  /** Photos open in the viewer. PDF and other files open from the Files row. */
   kind: "image" | "pdf" | "file";
 }
 

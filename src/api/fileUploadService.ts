@@ -5,6 +5,7 @@ import { decode } from 'base64-arraybuffer';
 import { supabase } from './supabase';
 import { insertTaskFile } from '../state/schemaDualPath';
 import { perf } from '../utils/performanceInstrumentation';
+import { storageObjectFileName } from '../utils/storedFileName';
 
 /** Storage bucket for task evidence (private after M-SUPABASE-03c). */
 export const BUILDTRACK_FILES_BUCKET = 'buildtrack-files';
@@ -406,8 +407,7 @@ export async function uploadFile(options: FileUploadOptions): Promise<FileAttach
 
     // 3. Generate unique file name
     const timestamp = Date.now();
-    const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const uniqueName = `${timestamp}-${sanitizedName}`;
+    const uniqueName = storageObjectFileName(file.name, timestamp);
 
     // 4. Determine storage path (company isolation preserved)
     const storagePath = `${companyId}/${entityType}s/${entityId}/${uniqueName}`;

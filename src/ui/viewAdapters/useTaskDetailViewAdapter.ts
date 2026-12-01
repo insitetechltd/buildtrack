@@ -11,6 +11,7 @@ import {
   prefetchSignedUrls,
   subscribeSignedUrlCache,
 } from "../../api/fileUploadService";
+import { displayNameFromStoragePointer } from "../../utils/storedFileName";
 import { getResponsibilityToken } from '../../utils/accountabilityEngine';
 import { formatVisibleTaskStatus } from '../../utils/taskStatusLabel';
 import { buildActiveStageModel } from '../../components/taskDetail/taskDetailActiveStage';
@@ -332,7 +333,7 @@ function attachmentDisplayName(value: unknown, uri: string): string {
     }
   }
 
-  return getAttachmentFileName(uri) ?? "File";
+  return displayNameFromStoragePointer(uri);
 }
 
 function taskFileKind(uri: string): TaskDetailFileModel["kind"] {
@@ -393,17 +394,8 @@ function getAttachmentFileName(uri: string | undefined): string | undefined {
   if (!uri) {
     return undefined;
   }
-
-  const rawFileName = uri.split(/[?#]/)[0]?.split('/').pop();
-  if (!rawFileName) {
-    return undefined;
-  }
-
-  try {
-    return decodeURIComponent(rawFileName);
-  } catch {
-    return rawFileName;
-  }
+  const name = displayNameFromStoragePointer(uri);
+  return name === "File" ? undefined : name;
 }
 
 function collectLatestTaskPhotoUrls(task: Task, activities: TaskActivity[]): string[] {

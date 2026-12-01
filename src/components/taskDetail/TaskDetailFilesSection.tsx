@@ -1,9 +1,13 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Linking, Pressable, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
 
-import { extractBuildtrackStoragePath } from "@/api/fileUploadService";
+import {
+  createSignedFileUrl,
+  extractBuildtrackStoragePath,
+} from "@/api/fileUploadService";
 import FullScreenImageViewer from "@/components/FullScreenImageViewer";
 import type { TaskDetailFileModel } from "@/ui/contracts/viewAdapters";
 
@@ -15,6 +19,24 @@ interface TaskDetailFilesSectionProps {
   filesTitle: string;
   files: TaskDetailFileModel[];
   testID?: string;
+}
+
+async function openStoredDocument(uri: string) {
+  try {
+    const storagePath = extractBuildtrackStoragePath(uri);
+    const signed = storagePath ? await createSignedFileUrl(storagePath) : null;
+    const target = signed || (/^(https?:|file:|content:)/i.test(uri) ? uri : "");
+    if (!target) {
+      throw new Error("unavailable");
+    }
+    if (/^https?:/i.test(target)) {
+      await WebBrowser.openBrowserAsync(target);
+      return;
+    }
+    await Linking.openURL(target);
+  } catch {
+    Alert.alert("Can't open this file", "Try again in a moment.");
+  }
 }
 
 function buildCachedImageSource(uri: string) {
@@ -134,9 +156,14 @@ export default function TaskDetailFilesSection({
           <Text className="text-lg font-semibold text-[#0D2630]">{filesTitle}</Text>
           <View className="mt-3 gap-3">
             {documents.map((file) => (
-              <View
+              <Pressable
                 key={file.id}
                 testID={`${testID}__row-${file.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${file.name}`}
+                onPress={() => {
+                  void openStoredDocument(file.uri);
+                }}
                 className="flex-row items-center gap-3"
               >
                 <View className="h-11 w-11 items-center justify-center rounded-lg bg-[#E7F4F8]">
@@ -149,7 +176,7 @@ export default function TaskDetailFilesSection({
                 >
                   {file.name}
                 </Text>
-              </View>
+              </Pressable>
             ))}
           </View>
         </View>

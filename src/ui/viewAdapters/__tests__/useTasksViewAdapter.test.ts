@@ -688,4 +688,46 @@ describe("useTasksViewAdapter", () => {
       "Project A · Site evidence required",
     );
   });
+
+  it("shows a report under Active and leaves it out of New", () => {
+    const { useTaskStore } = require("@/state/taskStore.supabase");
+
+    setupBaseMocks();
+    useTaskStore.mockReturnValue({
+      tasks: [
+        makeTask({
+          id: "task-report",
+          title: "Leaking riser",
+          status: "reported",
+          assignedTo: ["pm-1"],
+          assignedBy: "user-1",
+        }),
+        makeTask({
+          id: "task-new",
+          title: "New punch",
+          status: "new",
+          assignedTo: ["user-1"],
+          assignedBy: "user-2",
+        }),
+      ],
+      archivedTasks: [],
+      isLoading: false,
+      fetchArchivedTasks: jest.fn(),
+      buildTaskTree: (tasks: any[]) => tasks,
+    });
+
+    const { result } = renderHook(() => useTasksViewAdapter());
+
+    act(() => {
+      result.current.actions.stageStatusFilter("doing");
+      result.current.actions.applyStagedFilters();
+    });
+    expect(result.current.output.taskRowItems.map((row) => row.taskId)).toEqual(["task-report"]);
+
+    act(() => {
+      result.current.actions.stageStatusFilter("new");
+      result.current.actions.applyStagedFilters();
+    });
+    expect(result.current.output.taskRowItems.map((row) => row.taskId)).toEqual(["task-new"]);
+  });
 });

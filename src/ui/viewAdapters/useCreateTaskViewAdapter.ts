@@ -32,6 +32,7 @@ import {
   canEditTaskDelegation,
   canSelectUserAsAssignee,
   filterSelectableAssigneeUsers,
+  isReportRecipientRole,
   resolveAssigneeCandidateRoleFromUser,
   resolveAssigneeRoleFromUser,
 } from '../contracts/taskDelegationPermissions';
@@ -443,11 +444,11 @@ export function useCreateTaskViewAdapter({
     const isReportIntent = formData.intentMode === 'report_issue';
 
     if (!editTaskId) {
-      if (!isReportIntent) {
-        const { assignedTo } = buildRedesignMetadataPayload(formData);
-        if (assignedTo.length === 0) {
-          newErrors.assignedTo = getNestedTranslation(t, 'validation.assigneeRequired');
-        }
+      const { assignedTo } = buildRedesignMetadataPayload(formData);
+      if (assignedTo.length === 0) {
+        newErrors.assignedTo = isReportIntent
+          ? getNestedTranslation(t, 'validation.reportRecipientRequired')
+          : getNestedTranslation(t, 'validation.assigneeRequired');
       }
     } else if (
       actionType === "triage" ||
@@ -474,37 +475,44 @@ export function useCreateTaskViewAdapter({
   );
   const rosterUsers = getAllUsers();
   const rosterAssignments = getProjectUserAssignments(activeProjectId);
+  const projectMembers = useMemo(
+    () =>
+      getAssignableProjectUsers({
+        projectId: activeProjectId,
+        assignments: rosterAssignments,
+        users: rosterUsers,
+      }),
+    [activeProjectId, rosterAssignments, rosterUsers],
+  );
   const allAssignableUsers = useMemo(() => {
-    const projectMembers = getAssignableProjectUsers({
-      projectId: activeProjectId,
-      assignments: rosterAssignments,
-      users: rosterUsers,
-    });
     return filterSelectableAssigneeUsers(projectMembers, {
       actorRole: actorAssigneeRole,
       actorUserId: user?.id,
       resolveRole: resolveAssigneeCandidateRoleFromUser,
     });
-  }, [
-    activeProjectId,
-    actorAssigneeRole,
-    rosterAssignments,
-    rosterUsers,
-    user?.id,
-  ]);
+  }, [actorAssigneeRole, projectMembers, user?.id]);
+  const reportRecipientUsers = useMemo(
+    () =>
+      projectMembers.filter((member) =>
+        isReportRecipientRole(resolveAssigneeRoleFromUser(member)),
+      ),
+    [projectMembers],
+  );
+  const isReportIntent = formData.intentMode === 'report_issue';
+  const pickerUsers = isReportIntent ? reportRecipientUsers : allAssignableUsers;
   const filteredAssignableUsers = useMemo(() => {
     if (!userSearchQuery) {
-      return allAssignableUsers;
+      return pickerUsers;
     }
 
     const query = userSearchQuery.toLowerCase();
-    return allAssignableUsers.filter((assignableUser) => {
+    return pickerUsers.filter((assignableUser) => {
       return (
         (assignableUser.name?.toLowerCase() || '').includes(query) ||
         (assignableUser.email?.toLowerCase() || '').includes(query)
       );
     });
-  }, [allAssignableUsers, userSearchQuery]);
+  }, [pickerUsers, userSearchQuery]);
   const assigneesLocked = !canEditTaskDelegation({
     actorUserId: user?.id,
     taskAssignedBy: editTask?.assignedBy,
@@ -587,6 +595,21 @@ export function useCreateTaskViewAdapter({
       if (assigneesLocked) {
         return;
       }
+      if (formData.intentMode === 'report_issue') {
+        const recipient = reportRecipientUsers.find((member) => member.id === userId);
+        if (!recipient) {
+          return;
+        }
+        setFormData((previous) => {
+          const alreadySelected = previous.assignedTo.includes(userId);
+          return {
+            ...previous,
+            assignedTo: alreadySelected ? [] : [userId],
+            primaryAssigneeId: alreadySelected ? '' : userId,
+          };
+        });
+        return;
+      }
       const assignableIds = allAssignableUsers.map((assignableUser) => assignableUser.id);
       const alreadySelected = formData.assignedTo.includes(userId);
       const candidate = allAssignableUsers.find(
@@ -616,7 +639,15 @@ export function useCreateTaskViewAdapter({
         };
       });
     },
-    [actorAssigneeRole, allAssignableUsers, assigneesLocked, formData.assignedTo, user?.id],
+    [
+      actorAssigneeRole,
+      allAssignableUsers,
+      assigneesLocked,
+      formData.assignedTo,
+      formData.intentMode,
+      reportRecipientUsers,
+      user?.id,
+    ],
   );
 
   const setPrimaryAssignee = useCallback(
@@ -1256,11 +1287,10 @@ export function useCreateTaskViewAdapter({
           perf.mark(perfKey, 'complete-update-attachments');
         }
       } else {
-        const isReportIntent =
-          formData.intentMode === 'report_issue' && redesignMetadata.assignedTo.length === 0;
+        const isReportSubmit = formData.intentMode === 'report_issue';
         const isMyTaskIntent = formData.intentMode === 'my_task';
-        const submitAssignedTo = isReportIntent ? [] : redesignMetadata.assignedTo;
-        const submitStatus: TaskStatus = isReportIntent
+        const submitAssignedTo = redesignMetadata.assignedTo;
+        const submitStatus: TaskStatus = isReportSubmit
           ? 'reported'
           : resolveInitialTaskCreateStatus(
               user?.id || '',
@@ -1404,7 +1434,7 @@ export function useCreateTaskViewAdapter({
     errors,
     pickers,
     assigneePicker: {
-      availableUsers: allAssignableUsers,
+      availableUsers: pickerUsers,
       userSearchQuery,
       filteredUsers: filteredAssignableUsers,
       selectedUserIds: formData.assignedTo,

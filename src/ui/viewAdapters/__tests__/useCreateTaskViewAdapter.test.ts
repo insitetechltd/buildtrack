@@ -667,7 +667,23 @@ describe("useCreateTaskViewAdapter", () => {
     expect(mockDeleteLocalTaskDraft).toHaveBeenCalledWith("local-draft-1");
   });
 
-  it("supports worker report intent: submits status reported with empty assignees", async () => {
+  it("supports worker report intent: submits status reported to the chosen PM", async () => {
+    mockGetProjectsByUser.mockReturnValue([
+      { id: "project-1", name: "Site", companyId: "company-1" },
+    ]);
+    mockGetProjectUserAssignments.mockReturnValue([
+      { projectId: "project-1", userId: "user-1", isActive: true },
+      { projectId: "project-1", userId: "pm-1", isActive: true },
+      { projectId: "project-1", userId: "ca-1", isActive: true },
+      { projectId: "project-1", userId: "worker-2", isActive: true },
+    ]);
+    mockGetAllUsers.mockReturnValue([
+      { id: "user-1", name: "Alice", role: "worker", companyId: "company-1" },
+      { id: "pm-1", name: "Carol", role: "supervisor", companyId: "company-1" },
+      { id: "ca-1", name: "Dana", role: "company_admin", companyId: "company-1" },
+      { id: "worker-2", name: "Bob", role: "worker", companyId: "company-1" },
+    ]);
+
     const { result } = renderHook(() =>
       useCreateTaskViewAdapter({ intent: "report" }),
     );
@@ -683,6 +699,22 @@ describe("useCreateTaskViewAdapter", () => {
       result.current.actions.updateField("locationOnSite", "Basement level B2");
     });
 
+    expect(result.current.output.assigneePicker.availableUsers.map((user) => user.id)).toEqual([
+      "pm-1",
+    ]);
+
+    await act(async () => {
+      await result.current.actions.submit();
+    });
+    expect(mockCreateTask).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.actions.toggleUserSelection("worker-2");
+      result.current.actions.toggleUserSelection("pm-1");
+    });
+
+    expect(result.current.output.formData.assignedTo).toEqual(["pm-1"]);
+
     await act(async () => {
       await result.current.actions.submit();
     });
@@ -693,7 +725,7 @@ describe("useCreateTaskViewAdapter", () => {
         description: "Water leak above conduit",
         projectId: "project-1",
         locationOnSite: "Basement level B2",
-        assignedTo: [],
+        assignedTo: ["pm-1"],
         status: "reported",
         billingStatus: "non_billable",
         assignedBy: "user-1",

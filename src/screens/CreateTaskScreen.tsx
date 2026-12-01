@@ -997,9 +997,12 @@ function CreateTaskEditorScreen({
                 </CreateTaskInputField>
               )}
 
-              {!isReportIntent && (
-                  <>
-                    <CreateTaskInputField label={t.tasks.assignTo} required error={errors.assignedTo}>
+              <>
+                    <CreateTaskInputField
+                      label={isReportIntent ? t.createTask.reportTo || "Report to" : t.tasks.assignTo}
+                      required
+                      error={errors.assignedTo}
+                    >
                       {(() => {
                         const isDisabled = isLoadingUsers || context.assigneesLocked;
                         const hasSelection =
@@ -1034,7 +1037,9 @@ function CreateTaskEditorScreen({
                                   ? t.createTask.loadingUsers
                                   : hasSelection
                                     ? t.createTask.usersSelected(selectedUsers.length)
-                                    : t.createTask.selectUsersToAssign}
+                                    : isReportIntent
+                                      ? t.createTask.selectReportRecipient || "Select who receives this report"
+                                      : t.createTask.selectUsersToAssign}
                             </Text>
                             {context.assigneesLocked ? (
                               <Ionicons name="lock-closed" size={20} color="#9ca3af" />
@@ -1073,7 +1078,11 @@ function CreateTaskEditorScreen({
                                 <Pressable
                                   testID={`create-task__set_primary_${userId}`}
                                   disabled={context.assigneesLocked}
-                                  onPress={() => setPrimaryAssignee(userId)}
+                                  onPress={() => {
+                                    if (!isReportIntent) {
+                                      setPrimaryAssignee(userId);
+                                    }
+                                  }}
                                 >
                                   <Text
                                     className={cn(
@@ -1082,7 +1091,7 @@ function CreateTaskEditorScreen({
                                     )}
                                   >
                                     {selectedUser.name}
-                                    {isPrimary ? " · Primary" : " · Delegate"}
+                                    {isReportIntent ? "" : isPrimary ? " · Primary" : " · Delegate"}
                                   </Text>
                                 </Pressable>
                                 {!context.assigneesLocked ? (
@@ -1103,8 +1112,7 @@ function CreateTaskEditorScreen({
                         </View>
                       </View>
                     )}
-                  </>
-              )}
+              </>
 
               {!isReportIntent && (
                 <CreateTaskInputField label={t.tasks.dueDate} required error={errors.dueDate}>
@@ -1862,7 +1870,7 @@ function CreateTaskEditorScreen({
               <Ionicons name="close" size={24} color="#374151" />
             </Pressable>
             <Text className="text-xl font-semibold text-gray-900 flex-1">
-              {t.createTask.assignTo}
+              {isReportIntent ? t.createTask.reportTo || "Report to" : t.createTask.assignTo}
             </Text>
             <Text className="text-base text-blue-600 font-medium">
               {selectedUsers.length} {t.common.selected.toLowerCase()}

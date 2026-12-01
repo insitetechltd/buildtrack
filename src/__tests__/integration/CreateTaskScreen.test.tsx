@@ -2230,7 +2230,7 @@ describe('CreateTaskScreen Integration', () => {
     );
 
     expect(reportScreen.queryByTestId('create-task__intent-selector')).toBeNull();
-    expect(reportScreen.queryByTestId('create-task__assignee-picker-trigger')).toBeNull();
+    expect(reportScreen.getByTestId('create-task__assignee-picker-trigger')).toBeTruthy();
     expect(reportScreen.queryByTestId('create-task__self_assign_badge')).toBeNull();
     expect(reportScreen.getByTestId('create-task__submit')).toBeTruthy();
     reportScreen.unmount();

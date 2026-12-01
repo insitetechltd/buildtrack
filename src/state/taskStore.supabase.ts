@@ -1402,20 +1402,8 @@ export const useTaskStore = create<TaskStore>()(
             createdAt: activity.created_at,
           }));
 
-          // Backward compatibility: also create updates array from activities
-          const transformedUpdates = transformedActivities
-            .filter((activity: TaskActivity) => 
-              activity.activityType === 'progress_update' || activity.activityType === 'status_change'
-            )
-            .map((activity: TaskActivity) => ({
-              id: activity.id,
-              userId: activity.userId,
-              description: activity.description,
-              photos: (activity.data as any)?.photos || [],
-              completionPercentage: activity.completionPercentage || 0,
-              status: activity.status || 'not_started' as TaskStatus,
-              timestamp: activity.timestamp,
-            }));
+          // Recent Activity reads updates. Keep report events in that list.
+          const transformedUpdates = mapActivitiesToCompatUpdates(transformedActivities);
 
           const fromCol = Array.isArray(taskData.assigned_to)
             ? taskData.assigned_to.map((assigneeId: unknown) => String(assigneeId))
@@ -1945,20 +1933,8 @@ export const useTaskStore = create<TaskStore>()(
             createdAt: data.created_at,
             updatedAt: data.updated_at,
             activities: activities, // Include activities from the start
-            // Backward compatibility: populate updates from activities
-            updates: activities
-              .filter((activity: TaskActivity) => 
-                activity.activityType === 'progress_update' || activity.activityType === 'status_change'
-              )
-              .map((activity: TaskActivity) => ({
-                id: activity.id,
-                description: activity.description,
-                photos: (activity.data as any)?.photos || [],
-                completionPercentage: activity.completionPercentage || 0,
-                status: activity.status || 'new' as TaskStatus,
-                timestamp: activity.timestamp,
-                userId: activity.userId,
-              })),
+            // Recent Activity reads updates, including issue_reported.
+            updates: mapActivitiesToCompatUpdates(activities),
             children: [],
           });
 

@@ -131,7 +131,8 @@ function getQueueBucket(taskStatus: string): "new" | "wip" | "review" | null {
     taskStatus === "in_progress" ||
     taskStatus === "accepted" ||
     taskStatus === "wip" ||
-    taskStatus === "rejected"
+    taskStatus === "rejected" ||
+    taskStatus === "reported"
   ) {
     return "wip";
   }

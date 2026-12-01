@@ -100,6 +100,13 @@ export function normalizeAssigneeRoleKey(role?: AssigneeRoleLike): string {
   return String(role).trim().toLowerCase();
 }
 
+const REPORT_RECIPIENT_ROLES = new Set(["manager", "supervisor"]);
+
+/** PM seats only. Company admins are not report recipients. */
+export function isReportRecipientRole(role?: AssigneeRoleLike): boolean {
+  return REPORT_RECIPIENT_ROLES.has(normalizeAssigneeRoleKey(role));
+}
+
 export function getAssigneePrivilegeRank(role?: AssigneeRoleLike): number {
   const key = normalizeAssigneeRoleKey(role);
   if (!key) {

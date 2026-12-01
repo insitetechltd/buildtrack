@@ -218,7 +218,6 @@ function buildContextLine(task: Task): string | undefined {
 function matchesNewStatusFilter(status: TaskStatus): boolean {
   return (
     status === "new" ||
-    status === "reported" ||
     status === "not_started" ||
     status === "assigned" ||
     status === "received"
@@ -226,7 +225,13 @@ function matchesNewStatusFilter(status: TaskStatus): boolean {
 }
 
 function matchesWipStatusFilter(status: TaskStatus): boolean {
-  return status === "accepted" || status === "in_progress" || status === "wip" || status === "rejected";
+  return (
+    status === "accepted" ||
+    status === "in_progress" ||
+    status === "wip" ||
+    status === "rejected" ||
+    status === "reported"
+  );
 }
 
 function matchesReviewingStatusFilter(status: TaskStatus): boolean {

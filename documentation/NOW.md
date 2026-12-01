@@ -4,9 +4,9 @@
 
 ---
 
-## Current status (2026-11-19) — read this first
+## Current status (2026-12-01) — read this first
 
-**App on `main`:** Taskr **1.1.5**, `app.json` build **301**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **301** (completion circle matches the camera button; the press pad is larger; the circle follows the finger).
+**App on `main`:** Taskr **1.1.5**, `app.json` build **302**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **302** (a report-up goes to a chosen PM; the filer and that PM see it in Recent Activity; Active includes the report).
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 
@@ -27,18 +27,27 @@
 | 299 | Month calendar on date fields; Doing and In Progress read Active | `7548a87` |
 | 300 | Larger completion button; a tap closes the open track; Send stays beside the note | `a31d022` |
 | 301 | Completion circle matches the camera button; larger press pad; circle follows the finger | `0851b11` |
+| 302 | Report-up goes to a chosen PM; Recent Activity shows it for the filer and that PM; Active includes the report | `f496d0e` |
 
 **On `main` after TF 294 (not in any binary):** `M-REPORT-01` Closed 2026-10-06 (`c264ba2`, ledger `732c123`). A close needs a typed note. Photos stay with that note. Manager line: “Issue resolved by {name}: Resolved with reply”. Worker line: “Issue acknowledged and closed by {name}”. UI-08 Maestro note readback is prepared and still PARTIAL (no DEV journey pass).
 
 **Restore point:** tag `restore/pre-m-authz-02` is this clean tree (TestFlight **301**, `a5d1705`, plus this note and the `M-AUTHZ-02` review). If multi-company implementation fails, check out that tag and stop. Do not keep going from the broken tree. Parked off this point, not part of the return: branch `preserve/pre-m-authz-02-wip` (web spike and the uncommitted activity-card press).
 
-**Next:** `M-AUTHZ-02` remains primary. **Idle-parallel:** `M-WEB-01` + `M-WEB-02` localhost spike implementation complete on `cursor/m-web-01-spike-20261016` (invite, project CRUD/archive, team/settings, task light edit, CSV import, workspace KPIs). Acceptance: `docs/superpowers/plans/2026-10-16-m-web-01-spike-acceptance.md`. No `app.insiteworks.co` deploy. Do not jump AUTHZ-02 Human Gate.
+**Doing:** JEB demo. Do not start the iOS SDK upgrade during the demo.
+
+**Next after the JEB demo:** **ITMS-90725.** The current binary was built with the iOS 26.5 SDK. Starting April 2027, App Store Connect uploads must be built with the iOS 27 SDK or later (Xcode 27 or later). Do not upgrade now. This sits above `M-AUTHZ-02`.
+
+**Then:** `M-AUTHZ-02` remains the product slice after that upgrade. **Idle-parallel:** `M-WEB-01` + `M-WEB-02` localhost spike implementation complete on `cursor/m-web-01-spike-20261016` (invite, project CRUD/archive, team/settings, task light edit, CSV import, workspace KPIs). Acceptance: `docs/superpowers/plans/2026-10-16-m-web-01-spike-acceptance.md`. No `app.insiteworks.co` deploy. Do not jump AUTHZ-02 Human Gate. Do not jump the SDK upgrade ahead of the JEB demo.
 
 **Then:** `M-OPS-03`, then `M-AI-01` (PRD saved 2026-10-08: `docs/superpowers/specs/2026-10-08-m-ai-01-prd.md`; no build GO), then Wave 2.
 
 **Shelved:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30.
 
 ---
+
+**This session — CBP TF 302 submitted (2026-12-01):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `f496d0e`. Local `./build-local.sh ios production` → IPA **v1.1.5 (302)** `.eas/artifacts/build-1796114519494.ipa` (CFBundleVersion 302; bundle `com.buildtrack.app.local`; S4 PASS sha256 `822497a5262ca1b8071dd9887124c3c599752e4fd03c1de0cddc00ce39db243c`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/13419f1c-63bd-4e4f-b82d-7e8101e24f90 (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **302**. A report-up is sent to a chosen PM. The filer and that PM see it in Recent Activity. The Active filter includes the report. The card still reads Reported.
+
+**This session — ITMS-90725 queued (2026-11-20):** Do not upgrade now. After the JEB demo, the first to-do is the iOS 27 SDK / Xcode 27 rebuild so ASC uploads still work from April 2027. Current bake is the iOS 26.5 SDK. `M-AUTHZ-02` stays after that upgrade.
 
 **This session — CBP TF 301 submitted (2026-11-19):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `0851b11`. Local `./build-local.sh ios production` → IPA **v1.1.5 (301)** `.eas/artifacts/build-1795092302348.ipa` (CFBundleVersion 301; bundle `com.buildtrack.app.local`; S4 PASS sha256 `b00440a5fa055b33b87c8c805fe3642ee1ea54a5f1613768654be191e7ab2c4d`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/aa738586-07bf-47cb-9a50-1c8a43ceb0c5 (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **301**. The completion circle is the same size as the camera button. The press area around it is larger. While dragging, the circle stays with the finger.
 

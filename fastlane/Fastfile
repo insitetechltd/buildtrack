@@ -182,6 +182,29 @@ platform :ios do
     end
   end
 
+  desc "Fill a missing socialMedia age-rating answer on the editable app info"
+  lane :asc_fill_social_media_rating do
+    asc_api_key
+    app = Spaceship::ConnectAPI::App.find("com.buildtrack.app.local")
+    info = app.fetch_edit_app_info
+    UI.user_error!("No editable app info") unless info
+    declaration = info.fetch_age_rating_declaration
+    UI.user_error!("No age rating declaration") unless declaration
+    UI.message(
+      "socialMedia=#{declaration.social_media.inspect} " \
+      "socialMediaAgeRestricted=#{declaration.social_media_age_restricted.inspect}"
+    )
+    attributes = {}
+    attributes[:social_media] = false if declaration.social_media.nil?
+    attributes[:social_media_age_restricted] = false if declaration.social_media_age_restricted.nil?
+    if attributes.empty?
+      UI.success("socialMedia already set. No change.")
+      next
+    end
+    declaration.update(attributes: attributes)
+    UI.success("Set #{attributes.keys.join(', ')} to false. Taskr is not a social network.")
+  end
+
   desc "Submit version for App Review (metadata already on ASC). Public stays off."
   lane :asc_submit do |options|
     api_key = asc_api_key
@@ -206,6 +229,13 @@ platform :ios do
     selected = version.build&.version.to_s
     UI.message("#{app_version} state=#{version.app_version_state} selected_build=#{selected}")
     UI.user_error!("#{app_version} is on build #{selected}, expected #{build_number}") unless selected == build_number
+
+    if ENV["ASC_RELEASE_AFTER_APPROVAL"] == "1"
+      version.update(attributes: { releaseType: Spaceship::ConnectAPI::AppStoreVersion::ReleaseType::AFTER_APPROVAL })
+      UI.message("Release type set to AFTER_APPROVAL. It goes live when Apple approves.")
+    else
+      UI.message("Release type unchanged. Public stays off.")
+    end
 
     in_progress = app.get_in_progress_review_submission(platform: platform)
     if in_progress && %w[WAITING_FOR_REVIEW IN_REVIEW].include?(in_progress.state)

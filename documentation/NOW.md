@@ -6,7 +6,7 @@
 
 ## Current status (2026-12-01) — read this first
 
-**App on `main`:** Taskr **1.1.5**, `app.json` build **306**. **Store:** **1.1.4 (284)** READY_FOR_SALE in Hong Kong (2026-10-01). **1.1.3 (280)** is also approved. Public and Submit for Review stay off. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **306** (the camera leads the task dock; the report plus sits beside Send, with Archive inside that menu; empty notes say Comment...).
+**App on `main`:** Taskr **1.1.5**, `app.json` build **306**. **Store:** **1.1.4 (284)** is still READY_FOR_SALE in Hong Kong until Apple approves **1.1.5 (306)**. That version is **WAITING_FOR_REVIEW** (submission `954a1655-052d-44fe-bc42-bdf5cd96c858`). Release type is **AFTER_APPROVAL**, so it replaces 1.1.4 when Apple approves. **1.1.3 (280)** is also approved. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **306** (the camera leads the task dock; the report plus sits beside Send, with Archive inside that menu; empty notes say Comment...).
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 
@@ -50,6 +50,8 @@
 **Shelved:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30.
 
 ---
+
+**This session — ASC Submit for Review 306 (2026-12-02):** User ordered 306 as the App Store release. Version **1.1.5** build **306** is **WAITING_FOR_REVIEW**. ReviewSubmission `954a1655-052d-44fe-bc42-bdf5cd96c858`. Release type **AFTER_APPROVAL** (goes live when Apple approves; not released yet). Age-rating `socialMedia` was unset on the new version and was set to false. What's New says 1.1.5. **1.1.4 (284)** stays the live store build until approval.
 
 **This session — CBP TF 306 submitted (2026-12-01):** Gate 0 waived (user-ordered CBP; no new Metro→PROD prove). App `70d0438`. Local `./build-local.sh ios production` → IPA **v1.1.5 (306)** `.eas/artifacts/build-1796140192257.ipa` (CFBundleVersion 306; bundle `com.buildtrack.app.local`; S4 PASS sha256 `5eb286ce772b8b2703c22db86cee6f26e3911f7aa35613c119eb656beeaf7c53`; PROD host present; DEV host absent). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/12b373a8-5425-402d-8289-372ce769e1c6 (✔ Uploaded ASC; Apple processing). Signing team `JPU897T6JS`. ASC Public / Submit for Review untouched. **Next:** install TF **306**. The camera is on the left of every dock that has one. On a report, the plus is beside Send, and Archive is inside that menu. An empty note says Comment.... The file icon sits on the right and hides once typing starts. Waiting on review, the worker sees camera, Cancel review, the percent, then the check. The reviewer sees Reject, Accept, then the percent.
 

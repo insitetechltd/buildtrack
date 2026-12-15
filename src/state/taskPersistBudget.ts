@@ -115,6 +115,7 @@ function slimTask(task: Task, options: { activities: boolean; descriptionCap: nu
     updatedAt: task.updatedAt,
     status: task.status,
     completionPercentage: task.completionPercentage,
+    projectWeight: task.projectWeight ?? null,
     acceptedBy: task.acceptedBy,
     acceptedAt: task.acceptedAt,
     declinedReason: task.declinedReason,

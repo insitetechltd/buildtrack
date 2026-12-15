@@ -635,6 +635,8 @@ export interface Task {
   status: TaskStatus;
   currentStatus?: TaskStatus; // Legacy compatibility
   completionPercentage: number; // 0-100
+  /** Whole-number share of the parent project, 1–100. Empty means this task is not in the plan. */
+  projectWeight?: number | null;
   
   // STATUS METADATA (for logging and history)
   statusHistory?: TaskStatusChange[]; // Array of all status changes (loaded separately) - @deprecated use activities

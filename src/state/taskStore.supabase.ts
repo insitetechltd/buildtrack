@@ -16,6 +16,7 @@ import { getSessionScopedSupabase, waitForSessionScopedSupabase } from "../api/s
 import { recordDeferredFallbackFire } from "../api/deferredSchemaObservability";
 import { Task, SubTask, TaskUpdate, TaskStatus, Priority, TaskReadStatus, BillingStatus, TaskEditHistory, TaskActivity, ActivityType, TaskCategory } from "../types/buildtrack";
 import { canFilerArchiveOpenReport, isArchivableLifecycleStatus } from "../utils/taskLifecycleStatus";
+import { readProjectWeight } from "../utils/projectShare";
 import { fillTemplate, getTranslations } from "../utils/useTranslation";
 import { isManagerOrAdmin, type User } from "../types/buildtrack";
 import {
@@ -412,6 +413,7 @@ async function loadOpenTask(
       subContainerId: taskData.sub_container_id ? String(taskData.sub_container_id) : undefined,
       tags: Array.isArray(taskData.tags) ? taskData.tags.map((tag: unknown) => String(tag)) : [],
       locationOnSite: taskData.location_on_site || undefined,
+      projectWeight: readProjectWeight(taskData.project_weight),
       location: taskData.location,
       attachments: fromAttachments.length > 0 ? fromAttachments : filesMap.get(String(taskData.id)) || [],
       starredByUsers: fromStars.length > 0 ? fromStars : starsMap.get(String(taskData.id)) || [],
@@ -986,6 +988,7 @@ export const useTaskStore = create<TaskStore>()(
                   subContainerId: task.sub_container_id ? String(task.sub_container_id) : undefined,
                   tags: Array.isArray(task.tags) ? task.tags.map((tag: unknown) => String(tag)) : [],
                   locationOnSite: task.location_on_site || undefined,
+                  projectWeight: readProjectWeight(task.project_weight),
                   location: task.location,
                   attachments:
                     fromAttachments.length > 0
@@ -1157,6 +1160,7 @@ export const useTaskStore = create<TaskStore>()(
               subContainerId: task.sub_container_id ? String(task.sub_container_id) : undefined,
               tags: Array.isArray(task.tags) ? task.tags.map((tag: unknown) => String(tag)) : [],
               locationOnSite: task.location_on_site || undefined,
+              projectWeight: readProjectWeight(task.project_weight),
               location: task.location,
               attachments: task.attachments || [],
               starredByUsers: task.starred_by_users || [],
@@ -1307,6 +1311,7 @@ export const useTaskStore = create<TaskStore>()(
                 subContainerId: task.sub_container_id ? String(task.sub_container_id) : undefined,
                 tags: Array.isArray(task.tags) ? task.tags.map((tag: unknown) => String(tag)) : [],
                 locationOnSite: task.location_on_site || undefined,
+                projectWeight: readProjectWeight(task.project_weight),
                 location: task.location,
                 attachments:
                   fromAttachments.length > 0
@@ -1460,6 +1465,7 @@ export const useTaskStore = create<TaskStore>()(
                 subContainerId: task.sub_container_id ? String(task.sub_container_id) : undefined,
                 tags: Array.isArray(task.tags) ? task.tags.map((tag: unknown) => String(tag)) : [],
                 locationOnSite: task.location_on_site || undefined,
+                projectWeight: readProjectWeight(task.project_weight),
                 location: task.location,
                 attachments:
                   fromAttachments.length > 0
@@ -2088,6 +2094,7 @@ export const useTaskStore = create<TaskStore>()(
             subContainerId: data.sub_container_id ? String(data.sub_container_id) : undefined,
             tags: Array.isArray(data.tags) ? data.tags.map((tag: unknown) => String(tag)) : [],
             locationOnSite: data.location_on_site || undefined,
+            projectWeight: readProjectWeight(data.project_weight),
             location: data.location,
             attachments: data.attachments || [],
             // Legacy fields for backward compatibility (derived from status)
@@ -2373,6 +2380,9 @@ export const useTaskStore = create<TaskStore>()(
           if ('subContainerId' in cleanUpdates) updateData.sub_container_id = cleanUpdates.subContainerId || null;
           if ('tags' in cleanUpdates) updateData.tags = cleanUpdates.tags || [];
           if ('locationOnSite' in cleanUpdates) updateData.location_on_site = cleanUpdates.locationOnSite || null;
+          if ('projectWeight' in cleanUpdates) {
+            updateData.project_weight = readProjectWeight(cleanUpdates.projectWeight);
+          }
           if (cleanUpdates.attachments) updateData.attachments = cleanUpdates.attachments;
           // Legacy accepted field - map to status if needed
           if ('accepted' in cleanUpdates && cleanUpdates.accepted === true && !cleanUpdates.status) {
@@ -4291,6 +4301,7 @@ export const useTaskStore = create<TaskStore>()(
                 ? String(data.original_assigned_by)
                 : undefined,
               locationOnSite: data.location_on_site || undefined,
+              projectWeight: readProjectWeight(data.project_weight),
               location: data.location,
               attachments: data.attachments || [],
               accepted: Boolean(data.accepted),
@@ -4566,6 +4577,7 @@ export const useTaskStore = create<TaskStore>()(
                 ? String(data.original_assigned_by)
                 : undefined,
               locationOnSite: data.location_on_site || undefined,
+              projectWeight: readProjectWeight(data.project_weight),
               location: data.location,
               attachments: data.attachments || [],
               accepted: Boolean(data.accepted),

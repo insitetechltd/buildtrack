@@ -48,7 +48,7 @@
 **In the working tree, not on `main` (recorded 2026-12-04 from chat; do not start these ahead of Doing):**
 
 - **`M-SYNC-01` list sync and file cache.** Code is landing on `main`. Stamp review was GO on 2026-12-03. Jest for the slice is green. Two-phone proof has not run, so the slice is not closed. The traffic log and **Run list sync check** stay behind `__DEV__`. Write-up: `docs/superpowers/analysis/2026-12-02-list-sync-and-file-cache.md`.
-- **`M-WEIGHT-01` project share of a task.** Plan only. The written rule is partial credit against a fixed 100. The other rule, a task adds its whole share only at 100% done, is still open. Human Gate before any `project_weight` SQL. Plan: `docs/superpowers/plans/2026-12-03-project-task-weight.md`.
+- **`M-WEIGHT-01` project share of a task.** Calculation and the task read/write are in progress. The screens (Create, detail, Activity, Tasks, Reports) are not built. The written rule is partial credit against a fixed 100. Human Gate before any `project_weight` SQL. The migration file is in the repo and has not been applied. Plan: `docs/superpowers/plans/2026-12-03-project-task-weight.md`.
 
 **Parked, and missing from this file until 2026-12-04:**
 

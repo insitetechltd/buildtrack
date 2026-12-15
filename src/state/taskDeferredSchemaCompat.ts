@@ -61,6 +61,9 @@ export function buildSupabaseTaskInsertPayload(
     sub_container_id: taskData.subContainerId || null,
     tags: taskData.tags || [],
     location_on_site: taskData.locationOnSite || null,
+    ...(typeof taskData.projectWeight === "number"
+      ? { project_weight: taskData.projectWeight }
+      : {}),
     accepted_by: isCreatorAssigned ? taskData.assignedBy : null,
     accepted_at: isCreatorAssigned ? new Date().toISOString() : null,
   };

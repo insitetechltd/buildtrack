@@ -6,7 +6,7 @@
 
 ## Current status (2026-12-15) — read this first
 
-**App on `main`:** Taskr **1.1.6**, `app.json` build **309**. **Store:** **1.1.5** is live in Hong Kong, released 2026-12-03, attached build **306**. **TestFlight:** **1.1.6 (309)** is VALID and in internal testing. **308** is the previous internal build. **307** never installed: Apple rejected it because 1.1.5 is already the live store version and that train is closed. **1.1.4 (284)** and **1.1.3 (280)** stay approved history. The 1.1.6 line has no PROD prove.
+**App on `main`:** Taskr **1.1.6**, `app.json` build **310**. **Store:** **1.1.5** is live in Hong Kong, released 2026-12-03, attached build **306**. **TestFlight:** **1.1.6 (310)** is VALID and in internal testing. **309** is the previous internal build. **307** never installed: Apple rejected it because 1.1.5 is already the live store version and that train is closed. **1.1.4 (284)** and **1.1.3 (280)** stay approved history. The 1.1.6 line has no PROD prove.
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 
@@ -35,6 +35,7 @@
 | 307 | Rejected by Apple. Not installable. Same list-sync code as 308, on the closed 1.1.5 train | `c304adb` |
 | 308 | 1.1.6. List sync: minute change check, saved list, 8 GB evidence drawer. Share math is in the binary; the share field is not on screen | `c304adb` |
 | 309 | 1.1.6. A file on an update is a link on that timeline row. Close stays above a full-screen photo | `0497e45` |
+| 310 | 1.1.6. Uploading a PDF no longer crashes the task list | `6e90c7f` |
 
 **On `main` after TF 294 (not in any binary):** `M-REPORT-01` Closed 2026-10-06 (`c264ba2`, ledger `732c123`). A close needs a typed note. Photos stay with that note. Manager line: “Issue resolved by {name}: Resolved with reply”. Worker line: “Issue acknowledged and closed by {name}”. UI-08 Maestro note readback is prepared and still PARTIAL (no DEV journey pass).
 
@@ -65,6 +66,8 @@
 **Shelved, already recorded:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30, and later drafts 33–36. Activity-card press stays on `preserve/pre-m-authz-02-wip`. UI-08 Maestro note readback is still PARTIAL. The 1.1.5 line has no PROD prove.
 
 ---
+
+**This session — CBP TF 310 (2026-12-15):** User ordered the PDF upload crash fix onto main and CBP. Gate 0 waived (no new Metro→PROD prove; the 1.1.6 line still has none). App `6e90c7f`. Local `./build-local.sh ios production` → IPA **v1.1.6 (310)** `.eas/artifacts/build-1797321444601.ipa` (CFBundleVersion 310; bundle `com.buildtrack.app.local`; S4 PASS sha256 `4ab49a0060202514d0afc4c07dcd29e482d4981309030e57593abc322fd366e4`). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/aa1c9459-ec44-4acf-a9b4-338596a10cbd. Apple build **310** is **VALID**. Internal testing state is **IN_BETA_TESTING**. Encryption answer is false. Warning 90725 (iOS 26.5 SDK) is still only a warning. Store stays **1.1.5 / 306**. Public and Submit for Review untouched. **Next:** install TF **1.1.6 (310)**. Send an update with a PDF. The app should stay open, and the file should show as a file.
 
 **This session — CBP TF 309 (2026-12-15):** User ordered CBP to test the update file link and the photo viewer close. Gate 0 waived (no new Metro→PROD prove; the 1.1.6 line still has none). App `0497e45`. Local `./build-local.sh ios production` → IPA **v1.1.6 (309)** `.eas/artifacts/build-1797318916776.ipa` (CFBundleVersion 309; bundle `com.buildtrack.app.local`; S4 PASS sha256 `27d5a8638f21cd16b7a9c40a5894ec251de74d913c455dd8a5857a22199948d4`). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/fc9eb204-9cc8-4bdf-a3f8-1bab3986adfd. Apple build **309** is **VALID**. Internal testing state is **IN_BETA_TESTING**. Encryption answer is false. Warning 90725 (iOS 26.5 SDK) is still only a warning. Store stays **1.1.5 / 306**. Public and Submit for Review untouched. **Next:** install TF **1.1.6 (309)**. Attach a file on a new update and tap its name on that timeline row. Open a full-screen photo, including a screenshot, and tap Close at the top right.
 

@@ -487,6 +487,103 @@ describe("useDashboardViewAdapter", () => {
     ]);
   });
 
+  it("counts unassigned report-up into Team Queue New for the project PM", () => {
+    const { useTaskStore } = require("@/state/taskStore.supabase");
+
+    setupBaseMocks([
+      {
+        id: "project-1",
+        name: "SG Demo",
+        location: "Singapore",
+        status: "active",
+        startDate: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+
+    useTaskStore.mockReturnValue({
+      tasks: [
+        {
+          id: "task-report-up",
+          projectId: "project-1",
+          title: "Leak at riser",
+          description: "Water on floor",
+          priority: "medium",
+          dueDate: "2026-07-10T00:00:00.000Z",
+          category: "general",
+          attachments: ["photo-1.jpg"],
+          assignedTo: [],
+          assignedBy: "user-2",
+          createdAt: "2026-07-04T08:00:00.000Z",
+          updates: [],
+          status: "reported",
+          completionPercentage: 0,
+        },
+      ],
+      fetchTasks: jest.fn(),
+    });
+
+    const { result } = renderHook(() => useDashboardViewAdapter());
+
+    expect(result.current.output.queueDashboard?.groups).toEqual([
+      {
+        id: "dashboard-queue:my_queue",
+        title: "My Queue",
+        cells: [
+          {
+            id: "dashboard-queue:my_queue:new",
+            queue: "my_queue",
+            bucket: "new",
+            title: "New",
+            countLabel: "0",
+          },
+          {
+            id: "dashboard-queue:my_queue:wip",
+            queue: "my_queue",
+            bucket: "wip",
+            title: "Active",
+            countLabel: "0",
+          },
+          {
+            id: "dashboard-queue:my_queue:review",
+            queue: "my_queue",
+            bucket: "review",
+            title: "Review",
+            countLabel: "0",
+          },
+        ],
+      },
+      {
+        id: "dashboard-queue:team_queue",
+        title: "Team Queue",
+        cells: [
+          {
+            id: "dashboard-queue:team_queue:new",
+            queue: "team_queue",
+            bucket: "new",
+            title: "New",
+            countLabel: "1",
+          },
+          {
+            id: "dashboard-queue:team_queue:wip",
+            queue: "team_queue",
+            bucket: "wip",
+            title: "Active",
+            countLabel: "0",
+          },
+          {
+            id: "dashboard-queue:team_queue:review",
+            queue: "team_queue",
+            bucket: "review",
+            title: "Review",
+            countLabel: "0",
+          },
+        ],
+      },
+    ]);
+    expect(result.current.output.scalarMetrics.actionRequiredCount).toBe(1);
+    expect(result.current.output.scalarMetrics.outboxNewCount).toBe(1);
+  });
+
   it("ignores tasks from projects outside the current user's visible project set", () => {
     const { useTaskStore } = require("@/state/taskStore.supabase");
 

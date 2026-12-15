@@ -268,6 +268,26 @@ describe("accountabilityEngine", () => {
       }),
       "OTHER_OPEN",
     );
+
+    expectResponsibilityToken(
+      "returns ACTION_REQUIRED for peer-visible unassigned report-up awaiting triage",
+      buildTask({
+        assignedBy: OTHER_USER_ID,
+        assignedTo: [],
+        status: "reported",
+      }),
+      "ACTION_REQUIRED",
+    );
+
+    expectResponsibilityToken(
+      "returns IN_PROGRESS_SENT for the reporter of an unassigned report-up",
+      buildTask({
+        assignedBy: CURRENT_USER_ID,
+        assignedTo: [],
+        status: "reported",
+      }),
+      "IN_PROGRESS_SENT",
+    );
   });
 
   describe("isTaskOverdue", () => {

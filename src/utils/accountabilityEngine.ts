@@ -68,6 +68,15 @@ function getWorkflowPhase(task: Task): WorkflowPhase | null {
 
 export function getResponsibilityToken(task: Task, currentUserId: string): ResponsibilityToken {
   const actorRelationship = getActorRelationship(task, currentUserId);
+  const assignees = task.assignedTo ?? [];
+  const isUnassignedReport =
+    task.status === "reported" && assignees.length === 0;
+
+  // Report-up: empty assignees awaiting PM/CA triage. Visibility already walls
+  // workers to reporter-owned rows; anyone else who can see the row must act.
+  if (isUnassignedReport && actorRelationship !== "ORIGINATOR") {
+    return "ACTION_REQUIRED";
+  }
 
   if (task.status === "declined" || Boolean(task.declinedReason)) {
     if (actorRelationship === "ORIGINATOR") {

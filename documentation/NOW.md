@@ -6,7 +6,7 @@
 
 ## Current status (2026-12-15) — read this first
 
-**App on `main`:** Taskr **1.1.5**, `app.json` build **306**. **Store:** **1.1.5** is live in Hong Kong, released 2026-12-03. The attached build is **306**. **1.1.4 (284)** and **1.1.3 (280)** stay approved history. The 1.1.5 line has no PROD prove.
+**App on `main`:** Taskr **1.1.5**, `app.json` build **307**. **Store:** **1.1.5** is live in Hong Kong, released 2026-12-03, attached build **306**. **TestFlight:** **307** is uploaded and waiting on Apple processing. **1.1.4 (284)** and **1.1.3 (280)** stay approved history. The 1.1.5 line has no PROD prove.
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 
@@ -32,6 +32,7 @@
 | 304 | The filer can edit an open report and archive it before a reply | `18b8d7f` |
 | 305 | Files open under the picked name; project picker search; a file can be attached from the task dock | `3790530` |
 | 306 | Camera leads the dock; the report plus sits beside Send and holds Archive; empty notes say Comment... | `70d0438` |
+| 307 | List sync: minute change check, saved list, 8 GB evidence drawer. Share math is in the binary; the share field is not on screen | `c304adb` |
 
 **On `main` after TF 294 (not in any binary):** `M-REPORT-01` Closed 2026-10-06 (`c264ba2`, ledger `732c123`). A close needs a typed note. Photos stay with that note. Manager line: “Issue resolved by {name}: Resolved with reply”. Worker line: “Issue acknowledged and closed by {name}”. UI-08 Maestro note readback is prepared and still PARTIAL (no DEV journey pass).
 
@@ -47,7 +48,7 @@
 
 **In the working tree, not on `main` (recorded 2026-12-04 from chat; do not start these ahead of Doing):**
 
-- **`M-SYNC-01` list sync and file cache.** Code is landing on `main`. Stamp review was GO on 2026-12-03. Jest for the slice is green. Two-phone proof has not run, so the slice is not closed. The traffic log and **Run list sync check** stay behind `__DEV__`. Write-up: `docs/superpowers/analysis/2026-12-02-list-sync-and-file-cache.md`.
+- **`M-SYNC-01` list sync and file cache.** On `main` (`e81288c`) and in TestFlight **307**. Stamp review was GO on 2026-12-03. Jest for the slice is green. Phone proof is the reason for this binary. The traffic log and **Run list sync check** stay behind `__DEV__` and are not in 307. Write-up: `docs/superpowers/analysis/2026-12-02-list-sync-and-file-cache.md`.
 - **`M-WEIGHT-01` project share of a task.** Calculation and the task read/write are in progress. The screens (Create, detail, Activity, Tasks, Reports) are not built. The written rule is partial credit against a fixed 100. Human Gate before any `project_weight` SQL. The migration file is in the repo and has not been applied. Plan: `docs/superpowers/plans/2026-12-03-project-task-weight.md`.
 
 **Parked, and missing from this file until 2026-12-04:**
@@ -62,6 +63,8 @@
 **Shelved, already recorded:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30, and later drafts 33–36. Activity-card press stays on `preserve/pre-m-authz-02-wip`. UI-08 Maestro note readback is still PARTIAL. The 1.1.5 line has no PROD prove.
 
 ---
+
+**This session — CBP TF 307 (2026-12-15):** User ordered CBP so list sync can be tested on a phone. Gate 0 waived (no new Metro→PROD prove; the 1.1.5 line still has none). App `c304adb` (list sync `e81288c`, plus the share calculation with no share screen). Local `./build-local.sh ios production` → IPA **v1.1.5 (307)** `.eas/artifacts/build-1797309160923.ipa` (CFBundleVersion 307; bundle `com.buildtrack.app.local`; S4 PASS sha256 `3bfe6fb3b02cdab2ca8381785f67cf3be589508acd0e65cfb2accfb66450578e`). EAS submit https://expo.dev/accounts/insitetech/projects/buildtrack/submissions/abfe463c-1343-42f1-95ad-93e1703dc66d (uploaded to App Store Connect; Apple processing). ASC Public / Submit for Review untouched. **Next:** install TF **307** and run the list-sync phone checks. A second session’s update should show within a minute. Archive should drop the task. Kill and reopen should still show the list. The same PDF should open again with the network off. Pull to refresh still reloads the list.
 
 **This session — ASC Submit for Review 306 (2026-12-02):** User ordered 306 as the App Store release. Version **1.1.5** build **306** is **WAITING_FOR_REVIEW**. ReviewSubmission `954a1655-052d-44fe-bc42-bdf5cd96c858`. Release type **AFTER_APPROVAL** (goes live when Apple approves; not released yet). Age-rating `socialMedia` was unset on the new version and was set to false. What's New says 1.1.5. **1.1.4 (284)** stays the live store build until approval.
 

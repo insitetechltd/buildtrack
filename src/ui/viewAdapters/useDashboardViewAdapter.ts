@@ -9,6 +9,7 @@ import { useUnattachedPhotoBatchStore } from "@/state/unattachedPhotoBatchStore"
 import { useUserStore } from "@/state/userStore.supabase";
 import { type Project, type Task } from "@/types/buildtrack";
 import { resolveWorkspaceProjectId } from "@/ui/contracts/workspaceProject";
+import { isPdfPointer } from "@/utils/storedFileName";
 import {
   buildActivityFeedGroups,
   buildActivityFeedRows,
@@ -164,6 +165,13 @@ function buildCriticalDateSubtitle(task: {
     .join(" · ");
 }
 
+function keepPaintableImage(uri: string | null | undefined): string | undefined {
+  if (!uri || isPdfPointer(uri)) {
+    return undefined;
+  }
+  return uri;
+}
+
 function resolveImageUri(uri?: string | null): string | undefined {
   if (!uri) {
     return undefined;
@@ -189,7 +197,7 @@ function resolveImageUri(uri?: string | null): string | undefined {
   }
 
   if (/^(file:|content:|data:|asset:)/i.test(uri)) {
-    return uri;
+    return keepPaintableImage(uri);
   }
 
   const trimmedUri = uri.trim();
@@ -206,12 +214,12 @@ function resolveImageUri(uri?: string | null): string | undefined {
 
   if (/^https?:/i.test(uri)) {
     if (extractBuildtrackStoragePath(uri)) {
-      return getFileUrl(uri) ?? undefined;
+      return keepPaintableImage(getFileUrl(uri));
     }
-    return uri;
+    return keepPaintableImage(uri);
   }
 
-  return getFileUrl(uri) ?? undefined;
+  return keepPaintableImage(getFileUrl(uri));
 }
 
 function collectTaskPhotoRefs(task: Task): string[] {

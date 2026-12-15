@@ -91,6 +91,52 @@ describe("useTasksViewAdapter", () => {
     });
   }
 
+  it("keeps an uploaded pdf out of the task photo", () => {
+    const { useTaskStore } = require("@/state/taskStore.supabase");
+    const { prefetchSignedUrls } = require("@/api/fileUploadService");
+
+    setupBaseMocks();
+    useTaskStore.mockReturnValue({
+      tasks: [
+        makeTask({
+          id: "task-with-pdf",
+          title: "Drawing update",
+          status: "new",
+          assignedTo: ["user-1"],
+          assignedBy: "user-2",
+          attachments: [
+            {
+              public_url: "company/tasks/task-with-pdf/spec.pdf",
+              fileName: "spec.pdf",
+              name: "spec.pdf",
+            },
+            "company/tasks/task-with-pdf/photo.jpg",
+          ],
+        }),
+      ],
+      archivedTasks: [],
+      isLoading: false,
+      fetchArchivedTasks: jest.fn(),
+      buildTaskTree: (tasks: unknown[]) => tasks,
+    });
+
+    const { result } = renderHook(() => useTasksViewAdapter());
+    const row = result.current.output.taskRowItems.find((item) => item.taskId === "task-with-pdf");
+
+    expect(row?.primaryPhotoUri).toBe(
+      "https://cdn.example.com/company/tasks/task-with-pdf/photo.jpg",
+    );
+    expect(row?.attachmentUris ?? []).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/spec\.pdf/i)]),
+    );
+
+    const refs = prefetchSignedUrls.mock.calls.flatMap((call: unknown[]) =>
+      Array.isArray(call[0]) ? call[0] : [],
+    );
+    expect(refs.length).toBeGreaterThan(0);
+    expect(refs.every((ref: unknown) => typeof ref === "string")).toBe(true);
+  });
+
   it("keeps staged sheet selections separate until apply and excludes search from badge count", () => {
     const { useTaskStore } = require("@/state/taskStore.supabase");
 

@@ -19,6 +19,7 @@ import {
   resolveTaskSelectRoleBand,
 } from "@/ui/contracts/taskVisibilityPermissions";
 import { resolveWorkspaceProjectId } from "@/ui/contracts/workspaceProject";
+import { isPdfPointer } from "@/utils/storedFileName";
 import {
   extractBuildtrackStoragePath,
   getFileUrl,
@@ -181,24 +182,79 @@ function collectTaskPhotoUris(task: Task): string[] {
   );
 }
 
-function resolveImageUri(uri?: string | null): string | undefined {
+function keepPaintableImage(uri: string | null | undefined): string | undefined {
+  if (!uri || isPdfPointer(uri)) {
+    return undefined;
+  }
+  return uri;
+}
+
+function resolveImageUri(uri?: unknown): string | undefined {
   if (!uri) {
     return undefined;
   }
 
+  if (typeof uri === "object") {
+    const attachment = uri as {
+      uri?: string;
+      annotatedUri?: string;
+      public_url?: string;
+      publicUrl?: string;
+      storage_path?: string;
+      storagePath?: string;
+    };
+    return (
+      resolveImageUri(attachment.public_url) ??
+      resolveImageUri(attachment.publicUrl) ??
+      resolveImageUri(attachment.annotatedUri) ??
+      resolveImageUri(attachment.uri) ??
+      resolveImageUri(attachment.storage_path) ??
+      resolveImageUri(attachment.storagePath)
+    );
+  }
+
+  if (typeof uri !== "string") {
+    return undefined;
+  }
+
   if (/^(file:|content:|data:|asset:)/i.test(uri)) {
-    return uri;
+    return keepPaintableImage(uri);
   }
 
   if (/^https?:/i.test(uri)) {
     // Legacy public / expired signed URLs must be re-signed for the private bucket.
     if (extractBuildtrackStoragePath(uri)) {
-      return getFileUrl(uri) ?? undefined;
+      return keepPaintableImage(getFileUrl(uri));
     }
-    return uri;
+    return keepPaintableImage(uri);
   }
 
-  return getFileUrl(uri) ?? undefined;
+  return keepPaintableImage(getFileUrl(uri));
+}
+
+function stringRefsFromUnknown(values: unknown[]): string[] {
+  return values.flatMap((value) => {
+    if (typeof value === "string" && value.length > 0) {
+      return [value];
+    }
+    if (!value || typeof value !== "object") {
+      return [];
+    }
+    const attachment = value as {
+      uri?: string;
+      public_url?: string;
+      publicUrl?: string;
+      storage_path?: string;
+      storagePath?: string;
+    };
+    return [
+      attachment.public_url,
+      attachment.publicUrl,
+      attachment.storage_path,
+      attachment.storagePath,
+      attachment.uri,
+    ].filter((candidate): candidate is string => typeof candidate === "string" && candidate.length > 0);
+  });
 }
 
 function buildContextLine(task: Task): string | undefined {
@@ -814,7 +870,7 @@ export function useTasksViewAdapter(props?: TasksViewAdapterProps): TasksViewAda
         }) ?? [];
       const updatePhotos =
         task.updates?.flatMap((update) => update.photos ?? []) ?? [];
-      return [...(task.attachments ?? []), ...updatePhotos, ...activityPhotos];
+      return stringRefsFromUnknown([...(task.attachments ?? []), ...updatePhotos, ...activityPhotos]);
     });
     if (refs.length === 0) {
       return;

@@ -176,7 +176,10 @@ function extractBuildtrackStoragePathFromRecord(record: Record<string, unknown>)
  * blobs, external https).
  */
 export function extractBuildtrackStoragePath(pathOrUrl: string): string | null {
-  const trimmed = pathOrUrl?.trim();
+  if (typeof pathOrUrl !== "string") {
+    return null;
+  }
+  const trimmed = pathOrUrl.trim();
   if (!trimmed) {
     return null;
   }
@@ -347,6 +350,7 @@ export async function prefetchSignedUrls(pathOrUrls: string[]): Promise<void> {
   const uniquePaths = Array.from(
     new Set(
       pathOrUrls
+        .filter((value): value is string => typeof value === "string")
         .map((value) => extractBuildtrackStoragePath(value))
         .filter((value): value is string => Boolean(value))
     )

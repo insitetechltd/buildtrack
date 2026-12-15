@@ -23,3 +23,12 @@ export function displayNameFromStoragePointer(pathOrUrl: string): string {
   leaf = leaf.replace(/^\d{10,}-/, "");
   return leaf.trim() || "File";
 }
+
+/** True when a storage path or URL points at a PDF, including a signed URL. */
+export function isPdfPointer(pathOrUrl: string): boolean {
+  if (!pathOrUrl) {
+    return false;
+  }
+  const leaf = pathOrUrl.split(/[?#]/)[0] ?? "";
+  return /\.pdf$/i.test(leaf);
+}

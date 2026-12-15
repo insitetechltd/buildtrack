@@ -100,6 +100,11 @@ describe('fileUploadService', () => {
     expect(extractBuildtrackStoragePath('co/tasks/t1/a.jpg')).toBe('co/tasks/t1/a.jpg');
     expect(extractBuildtrackStoragePath('file:///local.jpg')).toBeNull();
     expect(extractBuildtrackStoragePath('file:/Volumes/KooDrive/draft-media/IMG_0001.jpg')).toBeNull();
+    expect(
+      extractBuildtrackStoragePath(
+        { public_url: "co/tasks/t1/spec.pdf" } as unknown as string,
+      ),
+    ).toBeNull();
   });
 
   it('does not treat draft-media JSON blobs as storage keys', () => {
@@ -129,6 +134,13 @@ describe('fileUploadService', () => {
     expect(createSignedUrl).toHaveBeenCalledTimes(1);
     expect(createSignedUrl).toHaveBeenCalledWith('co/tasks/t1/a.jpg', SIGNED_URL_EXPIRY_SECONDS);
     expect(errorSpy).not.toHaveBeenCalled();
+
+    await expect(
+      prefetchSignedUrls([
+        { public_url: "co/tasks/t1/spec.pdf", fileName: "spec.pdf" } as unknown as string,
+      ]),
+    ).resolves.toBeUndefined();
+    expect(createSignedUrl).toHaveBeenCalledTimes(1);
   });
 
   it('uploads a file and returns signed attachment metadata', async () => {

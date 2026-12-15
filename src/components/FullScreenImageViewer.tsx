@@ -9,6 +9,7 @@ import {
   StyleSheet,
 } from "react-native";
 import { Image as ExpoImage } from "expo-image";
+import { extractBuildtrackStoragePath } from "@/api/fileUploadService";
 
 const Modal = RNModal || View;
 
@@ -90,7 +91,10 @@ export default function FullScreenImageViewer({
             <View key={`${imageUri}-${index}`} style={{ width: pageWidth, height: "100%" }}>
               <ExpoImage
                 testID={index === currentIndex ? "fullscreen-image-viewer__image" : undefined}
-                source={{ uri: imageUri }}
+                source={{
+                  uri: imageUri,
+                  cacheKey: extractBuildtrackStoragePath(imageUri) ?? imageUri,
+                }}
                 contentFit="contain"
                 cachePolicy="memory-disk"
                 style={StyleSheet.absoluteFillObject}

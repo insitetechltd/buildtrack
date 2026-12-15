@@ -1450,4 +1450,138 @@ describe('sync manager regression tests', () => {
     expect(refreshUser).toHaveBeenCalledTimes(1);
     expect(fetchUsers).not.toHaveBeenCalled();
   });
+
+  it('keeps pull-to-refresh as a full fetch and uses the delta only after a company snapshot', async () => {
+    let now = 1000;
+    const fetchTasks = jest.fn().mockResolvedValue(undefined);
+    const syncTaskChanges = jest.fn().mockResolvedValue(undefined);
+    const fetchProjects = jest.fn().mockResolvedValue(undefined);
+    const fetchUserProjectAssignments = jest.fn().mockResolvedValue(undefined);
+    const fetchUsers = jest.fn().mockResolvedValue(undefined);
+    const taskStoreState = {
+      tasks: [{ id: 'task-1', title: 'Pour slab' }],
+      taskQueryMeta: {},
+      companySnapshotLoaded: true,
+      fetchTasks,
+      syncTaskChanges,
+    };
+    const projectStoreState = {
+      projects: [{ id: 'project-1' }],
+      userAssignments: [{ userId: 'user-1', projectId: 'project-1' }],
+      fetchProjects,
+      fetchUserProjectAssignments,
+    };
+    const userStoreState = { users: [{ id: 'user-1' }], fetchUsers };
+    const authStoreState = { user: { id: 'user-1' } };
+
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+    jest.doMock('../../state/taskStore.supabase', () => {
+      const useTaskStore = jest.fn(() => taskStoreState);
+      useTaskStore.getState = () => taskStoreState;
+      useTaskStore.setState = jest.fn();
+      return { useTaskStore };
+    });
+    jest.doMock('../../state/projectStore.supabase', () => {
+      const useProjectStore = jest.fn(() => projectStoreState);
+      useProjectStore.getState = () => projectStoreState;
+      useProjectStore.setState = jest.fn();
+      return { useProjectStore };
+    });
+    jest.doMock('../../state/userStore.supabase', () => {
+      const useUserStore = jest.fn(() => userStoreState);
+      useUserStore.getState = () => userStoreState;
+      useUserStore.setState = jest.fn();
+      return { useUserStore };
+    });
+    jest.doMock('../../state/authStore', () => {
+      const useAuthStore = jest.fn(() => authStoreState);
+      useAuthStore.getState = () => authStoreState;
+      return { useAuthStore };
+    });
+    jest.doMock('../../api/supabase', () => ({ invalidateResourceKeys: jest.fn() }));
+    jest.doMock('../../api/supabaseSessionGate', () => ({
+      getSessionScopedSupabase: jest.fn().mockResolvedValue({}),
+    }));
+
+    const { triggerRefresh } = require('../../utils/DataRefreshManager');
+
+    now = 40000;
+    await triggerRefresh();
+    expect(syncTaskChanges).toHaveBeenCalledTimes(1);
+    expect(fetchUserProjectAssignments).toHaveBeenCalledWith('user-1', false);
+    expect(fetchTasks).not.toHaveBeenCalled();
+    expect(fetchProjects).not.toHaveBeenCalled();
+    expect(fetchUsers).not.toHaveBeenCalled();
+
+    await triggerRefresh({ force: true });
+    expect(fetchTasks).toHaveBeenLastCalledWith(true);
+    expect(fetchProjects).toHaveBeenCalledWith(true);
+    expect(fetchUsers).toHaveBeenCalledTimes(1);
+    expect(syncTaskChanges).toHaveBeenCalledTimes(1);
+
+    await triggerRefresh({ follow: true });
+    expect(syncTaskChanges).toHaveBeenCalledTimes(2);
+    expect(fetchTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it('still full-fetches on resume before a company snapshot exists', async () => {
+    let now = 1000;
+    const fetchTasks = jest.fn().mockResolvedValue(undefined);
+    const fetchProjects = jest.fn().mockResolvedValue(undefined);
+    const fetchUserProjectAssignments = jest.fn().mockResolvedValue(undefined);
+    const fetchUsers = jest.fn().mockResolvedValue(undefined);
+    const taskStoreState = {
+      tasks: [],
+      taskQueryMeta: {},
+      companySnapshotLoaded: false,
+      fetchTasks,
+      syncTaskChanges: jest.fn(),
+    };
+    const projectStoreState = {
+      projects: [],
+      userAssignments: [],
+      fetchProjects,
+      fetchUserProjectAssignments,
+    };
+    const userStoreState = { users: [], fetchUsers };
+    const authStoreState = { user: { id: 'user-1' } };
+
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+    jest.doMock('../../state/taskStore.supabase', () => {
+      const useTaskStore = jest.fn(() => taskStoreState);
+      useTaskStore.getState = () => taskStoreState;
+      useTaskStore.setState = jest.fn();
+      return { useTaskStore };
+    });
+    jest.doMock('../../state/projectStore.supabase', () => {
+      const useProjectStore = jest.fn(() => projectStoreState);
+      useProjectStore.getState = () => projectStoreState;
+      useProjectStore.setState = jest.fn();
+      return { useProjectStore };
+    });
+    jest.doMock('../../state/userStore.supabase', () => {
+      const useUserStore = jest.fn(() => userStoreState);
+      useUserStore.getState = () => userStoreState;
+      useUserStore.setState = jest.fn();
+      return { useUserStore };
+    });
+    jest.doMock('../../state/authStore', () => {
+      const useAuthStore = jest.fn(() => authStoreState);
+      useAuthStore.getState = () => authStoreState;
+      return { useAuthStore };
+    });
+    jest.doMock('../../api/supabase', () => ({ invalidateResourceKeys: jest.fn() }));
+    jest.doMock('../../api/supabaseSessionGate', () => ({
+      getSessionScopedSupabase: jest.fn().mockResolvedValue({}),
+    }));
+
+    const { triggerRefresh } = require('../../utils/DataRefreshManager');
+    now = 5000;
+    await triggerRefresh({ follow: true });
+
+    expect(fetchTasks).toHaveBeenCalledWith(true);
+    expect(fetchProjects).toHaveBeenCalledWith(true);
+    expect(fetchUsers).toHaveBeenCalledTimes(1);
+    expect(taskStoreState.syncTaskChanges).not.toHaveBeenCalled();
+  });
 });

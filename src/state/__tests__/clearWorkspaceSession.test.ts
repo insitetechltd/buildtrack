@@ -1,8 +1,15 @@
 import { clearWorkspaceSessionState } from "@/state/clearWorkspaceSession";
 
+const mockClearEvidenceFileCache = jest.fn(async () => undefined);
+
+jest.mock("@/api/evidenceFileCache", () => ({
+  clearEvidenceFileCache: () => mockClearEvidenceFileCache(),
+}));
+
 const mockProjectFilterSetState = jest.fn();
 const mockProjectSetState = jest.fn();
 const mockTaskSetState = jest.fn();
+const mockClearTaskStorage = jest.fn(async () => undefined);
 
 jest.mock("@/state/projectFilterStore", () => ({
   useProjectFilterStore: {
@@ -19,6 +26,9 @@ jest.mock("@/state/projectStore.supabase", () => ({
 jest.mock("@/state/taskStore.supabase", () => ({
   useTaskStore: {
     setState: (...args: unknown[]) => mockTaskSetState(...args),
+    persist: {
+      clearStorage: () => mockClearTaskStorage(),
+    },
   },
 }));
 
@@ -49,7 +59,15 @@ describe("clearWorkspaceSessionState", () => {
         tasks: [],
         archivedTasks: [],
         tasksById: {},
+        companySnapshotLoaded: false,
+        taskChangeCursor: null,
+        activityChangeCursor: null,
+        taskCursorAppliedIds: [],
+        activityCursorAppliedIds: [],
+        savedForUserId: null,
       }),
     );
+    expect(mockClearEvidenceFileCache).toHaveBeenCalled();
+    expect(mockClearTaskStorage).toHaveBeenCalled();
   });
 });

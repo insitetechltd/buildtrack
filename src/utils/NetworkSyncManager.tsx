@@ -38,9 +38,9 @@ export function NetworkSyncManager() {
     
     console.log('📡 [NetworkSync] Network reconnected - syncing all data...', new Date().toLocaleTimeString());
     
-    // Force: reconnect after airplane/offline often coincides with empty
-    // in-memory tasks (not persisted) and a soft refresh would skip.
-    await triggerRefresh({ force: true });
+    // Follow: a snapshot already on screen asks only for changes.
+    // Before that snapshot exists, follow still runs a full fetch.
+    await triggerRefresh({ follow: true });
     
     console.log('✅ [NetworkSync] Sync completed successfully after reconnect');
   };

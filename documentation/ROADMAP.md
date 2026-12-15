@@ -47,7 +47,9 @@ flowchart LR
   style WAVE2 fill:#c9b3e6,stroke:#333,color:#111
 ```
 
-**Store already live:** App Store **1.1.4 (build 284)** READY_FOR_SALE in Hong Kong as of 2026-10-01; **1.1.3/280** also approved. ASC unblock is not the current gate.
+**Store already live:** App Store **1.1.5** in Hong Kong, released 2026-12-03, attached build **306**. **1.1.4 (284)** and **1.1.3 (280)** stay approved history. The 1.1.5 line has no PROD prove. ASC unblock is not the current gate.
+
+**Session doing (2026-12-15), above the yellow box:** finish **`M-SYNC-01`**, then **`M-WEIGHT-01`**, and land both on `main`. Then leave EAS Submit, then **ITMS-90725** (iOS 27 SDK / Xcode 27 before April 2027 uploads). Then the yellow **`M-AUTHZ-02`** box. Pick-up detail stays in `./NOW.md`.
 
 **Foundation already Closed (feeds the spine):** `M-OPS-02`, `M-BILL-01` (Phase D live Checkout + webhook v14), `M-AUTHZ-RC`, `M-DATA-04`, `captureSession`.
 
@@ -79,7 +81,7 @@ flowchart TB
 
 | Gate | When | Start | Do not start |
 | --- | --- | --- | --- |
-| **A · NOW** | User-ordered 2026-10-04; **`M-REPORT-01` Closed 2026-10-06** | **`M-AUTHZ-02`** (Human Gate before invite/RLS DDL), including the locked report close record. Optional `S-UX-01R`. `M-PERF-04` Phase 2 stays shelved — return only if a phone submit is still slow after the Phase 1 binary | `M-OPS-03`, `M-AI-01`, Wave 2, M-PERF-04 Phase 2 |
+| **A · NOW** | User-ordered 2026-12-15 | Finish **`M-SYNC-01`**, then **`M-WEIGHT-01`**, land both on `main`. Then **Leave EAS**, then **ITMS-90725**, then **`M-AUTHZ-02`** (Human Gate before invite/RLS DDL). Optional `S-UX-01R`. `M-PERF-04` Phase 2 stays shelved | `M-OPS-03`, `M-AI-01`, Wave 2, M-PERF-04 Phase 2 |
 | **B · Not ordered next** | Store already live (1.1.4/284 READY_FOR_SALE HK; 1.1.3/280 approved) | `M-DATA-05` B · privilege RLS · `M-PERF-01` B if dogfood hurts · `M-PERF-02` — not ahead of Gate A | Treating ASC unblock as the current gate |
 | **C · Post-AUTHZ** | After `M-AUTHZ-02` | `M-DAILY-01` Phases 1–2 (Phase 3 with `M-AI-01`) | Daily DDL before Human Gate |
 
@@ -114,11 +116,12 @@ flowchart TB
 ### Cheat sheet
 
 1. **Closed 2026-10-06:** **`M-REPORT-01`** Report resolve-with-reply audit (**E3c**). A close requires a typed note. Photos stay with that note. Still no DDL.
-2. **Doing:** JEB demo on 2026-12-02. **Next after that demo:** leave EAS Submit. The IPA stays a local build; the upload goes straight to App Store Connect. Do not start the cutover during the demo. **Then:** **ITMS-90725** — rebuild with the iOS 27 SDK in Xcode 27 or later before April 2027 ASC uploads. Current binaries are the iOS 26.5 SDK. Do not upgrade during the demo. **Then, parked 2026-10-07:** **`M-AUTHZ-02`** multi-company. PRD: `../docs/superpowers/specs/2026-10-07-m-authz-02-prd.md`. Human Gate before invite/RLS DDL. Same-company close stays as shipped. Notice and one final comment only when the manager and the filer are different companies. Not inside `M-REPORT-01`.
+2. **Doing (2026-12-15):** finish **`M-SYNC-01`**, then **`M-WEIGHT-01`**, and land both on `main`. **Then:** leave EAS Submit. The IPA stays a local build; the upload goes straight to App Store Connect. **Then:** **ITMS-90725** — rebuild with the iOS 27 SDK in Xcode 27 or later before April 2027 ASC uploads. Current binaries are the iOS 26.5 SDK. **Then, parked 2026-10-07:** **`M-AUTHZ-02`** multi-company. PRD: `../docs/superpowers/specs/2026-10-07-m-authz-02-prd.md`. Human Gate before invite/RLS DDL. Same-company close stays as shipped. Notice and one final comment only when the manager and the filer are different companies. Not inside `M-REPORT-01`.
 3. **Then:** **`M-OPS-03`** owner HQ destination contract. Stays on the ledger; not the immediate next.
 4. **Then:** **`M-AI-01`** (PRD saved 2026-10-08: `../docs/superpowers/specs/2026-10-08-m-ai-01-prd.md`; no build GO), then Wave 2.
-5. **Store:** App Store **1.1.4 (build 284)** READY_FOR_SALE in Hong Kong as of 2026-10-01; **1.1.3/280** also approved. ASC unblock is not the current gate.
+5. **Store:** App Store **1.1.5** is live in Hong Kong (released 2026-12-03, build **306**). **1.1.4/284** and **1.1.3/280** stay approved history. ASC unblock is not the current gate.
 6. **`M-PERF-04`:** Phase 1 is in TestFlight **294** (parallel uploads + non-blocking signed URL). Phase 2 (B3 compression retries, B4 binary upload, B5 optimistic create) is shelved — return only if a phone submit is still slow after that binary.
+7. **Also recorded.** **`M-SYNC-01`** is the current finish (list delta, 8 GB file drawer, bounded saved list, owner stamp). Phone proof has not run. **`M-WEIGHT-01`** is next (plan only until the screens land). Parked beside them: delete `insite-sandbox` (never `main`), open **PR 40** (report-up missing from the PM team queue), **BUG-002** / **BUG-003** still Open in `./BUG_INVENTORY.md`, Android Play listing not started, `https://app.insiteworks.co/taskr/` did not answer, and the Taskr pricing block stays hidden until someone restores `docs/taskr/index.html`.
 
 ## Milestone Inventory
 
@@ -264,6 +267,8 @@ flowchart TB
   - Test Engineer D6 baseline: (a) `npm run test:regression` 37 suites / 160 tests ALL PASS (act warnings on CreateTaskViewAdapter pre-existing, no failures); (b) `npx tsc --noEmit` rc=0 clean — deferred-schema compat layer type-checks cleanly.
   - QA Validator D7 docs-review checklist 5/5 PASS: D7.1 map 6/6 headings + 6/6 SoT claims; D7.2 report §1-§4 headings EXACT, all 4 sections have subsections + non-empty Findings bullets with severity labels F-*; D7.3 backlog 11 entries 2P0/6P1/3P2; D7.4 anti-secret 0 matches on 3 deliverables; D7.5 F-003 carries 6-col explicit list + M-SUPABASE-03b placeholder + ROLLOUT WARNING. Minor cosmetic (F-007/F-008 IDs re-used in rebundled P2 entries) accepted as non-blocking.
   - Live-SQL Gate 1 status: skipped code-path only per hard rule #5 — no `~/.pgpass` file present. No credentials were asked for; anti-secret gate remains clean. A future M-SUPABASE-02a/b/c session should re-run WS_SUPABASE_01_READONLY_AUDIT.sql via Supabase Dashboard SQL Editor or provisioned psql pooler creds to convert UNKNOWNs (RLS, FKs, publication membership, bucket policy, indexes) to confirmed-live evidence before closing remediation placeholders.
+| WS-DATA / M-SYNC-01 | List delta, 8 GB evidence drawer, bounded saved task list | Pipeline — **user-ordered finish 2026-12-15; Jest green; phone proof not run** | None for the code. Two-phone proof still required before close | 15.066 | Write-up: `../docs/superpowers/analysis/2026-12-02-list-sync-and-file-cache.md`. Stamp review GO 2026-12-03. Dev builds write `list-sync-traffic.jsonl` and show **Run list sync check** in Developer Settings. That button and the file writer are behind `__DEV__` and are not in a TestFlight binary. Pre-existing `activityFeed.ts` typecheck error is deferred and is not this slice’s close. |
+| WS-FIELD / M-WEIGHT-01 | Task share of the project, and the project completion that follows | Pipeline — **next after M-SYNC-01 lands (user order 2026-12-15)** | Human Gate before `project_weight` SQL | 15.067 | Plan: `../docs/superpowers/plans/2026-12-03-project-task-weight.md`. Written rule is partial credit against a fixed 100. Share is top-level tasks only. |
 
 ## Deferred Context
 
@@ -282,6 +287,7 @@ These are intentionally outside the WS/M/S milestone inventory and current execu
 - **Device library picker (2026-08-28):** **M-PERF-03** — progressive grid paint + 2× thumbs on the hybrid library. Device proof pending. Study: `../docs/superpowers/analysis/2026-08-28-device-photo-library-picker-perf-discussion.md`. Separate from **M-PERF-01** remote evidence track.
 - **Custom company banner (2026-08-25):** Parked — Admin Overview / “Banner →” entry points removed; field header strip not mounted. Not RC-critical. Inventory: `./EXPIRED_SURFACES_INVENTORY.md`. Reopen only with product GO after commercial RC.
 - **Capture camera zoom + picker tile resize (2026-08-28):** Tabled — `M-CAPTURE-01` (camera zoom) and `M-CAPTURE-02` (library tile resize). Not this TestFlight. Must not jump `M-OPS-ENV-01`.
+- **Recorded from chats 2026-12-04 (not a new spine):** delete the unused `insite-sandbox` preview when ready (`supabase branches delete insite-sandbox --yes` after `supabase branches list`; never delete `main`). **PR 40** stays open (`cursor/fix-report-up-pm-queue-visibility-73a8`, report-up missing from the PM team queue). **BUG-002** and **BUG-003** stay Open in `./BUG_INVENTORY.md` until re-checked on 1.1.5. Android Play listing was asked 2026-09-02 and has no store build. `https://app.insiteworks.co/taskr/` did not answer on 2026-12-04; `M-WEB-01` has no deploy. Taskr landing pricing stays hidden (`5309d52`) until a public-pricing restore.
 
 ## Governance
 

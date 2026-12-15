@@ -1,7 +1,18 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
+import * as Sharing from "expo-sharing";
 
+import { ensureEvidenceFile } from "@/api/evidenceFileCache";
 import TaskDetailFilesSection from "@/components/taskDetail/TaskDetailFilesSection";
+
+jest.mock("expo-sharing", () => ({
+  isAvailableAsync: jest.fn(async () => false),
+  shareAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock("@/api/evidenceFileCache", () => ({
+  ensureEvidenceFile: jest.fn(async () => null),
+}));
 import type { TaskDetailFileModel } from "@/ui/contracts/viewAdapters";
 
 function photo(id: string): TaskDetailFileModel {
@@ -162,5 +173,65 @@ describe("TaskDetailFilesSection", () => {
     expect(openBrowserAsync).toHaveBeenCalledWith("https://signed.example/spec.pdf");
     createSigned.mockRestore();
     openBrowserAsync.mockRestore();
+  });
+
+  it("opens a stored document from the phone when the file is already cached", async () => {
+    const cached = ensureEvidenceFile as jest.Mock;
+    cached.mockResolvedValueOnce("file:///cache/evidence-files/spec.pdf");
+    const shareAsync = Sharing.shareAsync as jest.Mock;
+    (Sharing.isAvailableAsync as jest.Mock).mockResolvedValueOnce(true);
+    const pointer = "company-1/tasks/task-1/1718524800000-spec.pdf";
+
+    const screen = render(
+      <TaskDetailFilesSection
+        photosTitle="Photos"
+        filesTitle="Files"
+        files={[
+          {
+            id: "spec",
+            name: "spec.pdf",
+            uri: pointer,
+            kind: "pdf",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.press(screen.getByTestId("task-detail__files__row-spec"));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(cached).toHaveBeenCalledWith(pointer);
+    expect(shareAsync).toHaveBeenCalledWith(
+      "file:///cache/evidence-files/spec.pdf",
+      expect.objectContaining({ mimeType: "application/pdf" }),
+    );
+  });
+
+  it("keys the full-screen photo by its storage path", () => {
+    const signed =
+      "https://example.supabase.co/storage/v1/object/sign/buildtrack-files/company-1/tasks/task-1/photo.jpg?token=abc";
+    const screen = render(
+      <TaskDetailFilesSection
+        photosTitle="Photos"
+        filesTitle="Files"
+        files={[
+          {
+            id: "site",
+            name: "site.jpg",
+            uri: signed,
+            kind: "image",
+          },
+        ]}
+      />,
+    );
+
+    layoutStrip(screen);
+    fireEvent.press(screen.getByTestId("task-detail__files__photo-site"));
+
+    expect(screen.getByTestId("fullscreen-image-viewer__image").props.source).toEqual({
+      uri: signed,
+      cacheKey: "company-1/tasks/task-1/photo.jpg",
+    });
   });
 });

@@ -1,3 +1,5 @@
+import { clearRequestCoordinator } from "@/api/supabase";
+import { clearEvidenceFileCache } from "@/api/evidenceFileCache";
 import { useProjectFilterStore } from "@/state/projectFilterStore";
 import { useProjectStore } from "@/state/projectStore.supabase";
 import { useTaskStore } from "@/state/taskStore.supabase";
@@ -12,6 +14,9 @@ export function clearWorkspaceSessionState(reason = "auth-identity"): void {
   if (__DEV__) {
     console.log(`🧹 [clearWorkspaceSessionState] ${reason}`);
   }
+
+  void clearEvidenceFileCache();
+  clearRequestCoordinator();
 
   useProjectFilterStore.setState({
     selectedProjectId: null,
@@ -37,9 +42,17 @@ export function clearWorkspaceSessionState(reason = "auth-identity"): void {
     error: null,
   });
 
+  void useTaskStore.persist?.clearStorage?.();
+
   useTaskStore.setState({
     tasks: [],
     archivedTasks: [],
+    companySnapshotLoaded: false,
+    taskChangeCursor: null,
+    activityChangeCursor: null,
+    taskCursorAppliedIds: [],
+    activityCursorAppliedIds: [],
+    savedForUserId: null,
     tasksById: {},
     taskPreviewById: {},
     taskIdsByProject: {},

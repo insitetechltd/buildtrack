@@ -285,6 +285,9 @@ export default function DeveloperSettingsScreen(props: DeveloperSettingsScreenPr
         contentContainerClassName="pb-10 px-4 pt-4"
         className="flex-1"
       >
+        {__DEV__
+          ? React.createElement(require("../dev/ListSyncScenarioCard").default)
+          : null}
         {output.statistics.map((stat: DeveloperSettingsStatisticItem) => (
           <View
             key={stat.id}

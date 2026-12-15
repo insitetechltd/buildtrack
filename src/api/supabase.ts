@@ -260,6 +260,41 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+/** Name a REST read without the host, the key, or the filter values. */
+export function listSyncLabel(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  const restAt = parts.indexOf("rest");
+  if (restAt < 0 || parts[restAt + 1] !== "v1") return null;
+  const table = parts[restAt + 2];
+  if (!table) return null;
+
+  const select = (parsed.searchParams.get("select") ?? "").replace(/\s/g, "");
+  const columns = new Set(select.split(",").filter(Boolean));
+  const oneRow = parsed.searchParams.has("id");
+  const deltaTaskColumns = ["id", "updated_at", "archived_at", "deleted_at", "cancelled_at"];
+  const isDeltaTasks =
+    table === "tasks" &&
+    columns.size === deltaTaskColumns.length &&
+    deltaTaskColumns.every((column) => columns.has(column));
+  const isDeltaNotes =
+    table === "task_activities" &&
+    columns.size === 2 &&
+    columns.has("task_id") &&
+    columns.has("created_at");
+
+  if (isDeltaTasks) return "WHAT CHANGED tasks";
+  if (isDeltaNotes) return "WHAT CHANGED notes";
+  if (table === "tasks" && oneRow) return "ONE task";
+  if (table === "tasks" && (select === "*" || select === "")) return "FULL task list";
+  return table;
+}
+
 // Create Supabase client (only if environment variables are available)
 let _supabaseClient = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -285,10 +320,21 @@ let _supabaseClient = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl,
       // Add timeout to all requests (10 seconds)
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
-      
       return fetch(url, {
         ...options,
         signal: controller.signal,
+      }).then((response) => {
+        if (__DEV__) {
+          const label = listSyncLabel(String(url));
+          if (label) {
+            require("../dev/listSyncTrafficLog").recordListSyncRequest(
+              label,
+              response.status,
+              response.headers.get("content-length"),
+            );
+          }
+        }
+        return response;
       }).finally(() => clearTimeout(timeoutId));
     },
   },

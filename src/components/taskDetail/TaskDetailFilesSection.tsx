@@ -2,8 +2,10 @@ import React, { useState } from "react";
 import { Alert, Linking, Pressable, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import * as Sharing from "expo-sharing";
 import * as WebBrowser from "expo-web-browser";
 
+import { ensureEvidenceFile } from "@/api/evidenceFileCache";
 import {
   createSignedFileUrl,
   extractBuildtrackStoragePath,
@@ -21,9 +23,32 @@ interface TaskDetailFilesSectionProps {
   testID?: string;
 }
 
+function shareOptions(storagePath: string) {
+  const ext = storagePath.split(".").pop()?.toLowerCase() ?? "";
+  const known: Record<string, { mimeType: string; UTI: string }> = {
+    pdf: { mimeType: "application/pdf", UTI: "com.adobe.pdf" },
+    xlsx: {
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      UTI: "org.openxmlformats.spreadsheetml.sheet",
+    },
+    docx: {
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      UTI: "org.openxmlformats.wordprocessingml.document",
+    },
+  };
+  return known[ext];
+}
+
 async function openStoredDocument(uri: string) {
   try {
     const storagePath = extractBuildtrackStoragePath(uri);
+    if (storagePath) {
+      const localUri = await ensureEvidenceFile(storagePath);
+      if (localUri && (await Sharing.isAvailableAsync())) {
+        await Sharing.shareAsync(localUri, shareOptions(storagePath));
+        return;
+      }
+    }
     const signed = storagePath ? await createSignedFileUrl(storagePath) : null;
     const target = signed || (/^(https?:|file:|content:)/i.test(uri) ? uri : "");
     if (!target) {

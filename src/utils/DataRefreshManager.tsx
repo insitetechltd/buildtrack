@@ -4,7 +4,9 @@ import { useTaskStore } from '../state/taskStore.supabase';
 import { useProjectStore } from '../state/projectStore.supabase';
 import { useUserStore } from '../state/userStore.supabase';
 import { useAuthStore } from '../state/authStore';
+import { clearRequestCoordinator } from '../api/supabase';
 import { getSessionScopedSupabase } from '../api/supabaseSessionGate';
+import { savedTasksBelongToUser } from '../state/taskPersistBudget';
 
 /**
  * DataRefreshManager - Ensures data stays fresh and synchronized
@@ -48,8 +50,8 @@ const generateDataHash = () => {
 };
 
 // Export triggerRefresh function for use by NetworkSyncManager
-// 0 so the first post-JS-restart sync always runs. Persist writes tasks: []
-// (Hermes OOM); Activity would otherwise stay empty until the 30s/60s poll.
+// 0 so the first sync after a JS restart runs. It waits for the saved list
+// to load, then asks only for changes when that list is a company snapshot.
 let lastRefreshTime = 0;
 const SESSION_RETRY_MS = 300;
 const SESSION_FORCE_ATTEMPTS = 4;
@@ -84,14 +86,15 @@ async function resolveRefreshSession(force: boolean) {
 }
 
 // Function to force a re-render of all components using these stores
-export const triggerRefresh = async (options?: { force?: boolean }) => {
+export const triggerRefresh = async (options?: { force?: boolean; follow?: boolean }) => {
   const now = Date.now();
   const previousRefreshTime = lastRefreshTime;
   const force = options?.force === true;
+  const follow = options?.follow === true;
   
   // Prevent too frequent refreshes (minimum 500ms between refreshes).
-  // Operator pull bypasses this so the native spinner is never a no-op.
-  if (!force && now - previousRefreshTime < 500) {
+  // Operator pull and a return to the app bypass this so the refresh is never a no-op.
+  if (!force && !follow && now - previousRefreshTime < 500) {
     return;
   }
   
@@ -101,7 +104,7 @@ export const triggerRefresh = async (options?: { force?: boolean }) => {
   const currentHash = generateDataHash();
   const hasDataChanged = currentHash !== lastDataHash;
   
-  if (force || hasDataChanged || now - previousRefreshTime > 30000) {
+  if (force || follow || hasDataChanged || now - previousRefreshTime > 30000) {
     lastDataHash = currentHash;
     
     // Actually fetch fresh data from Supabase instead of just re-rendering
@@ -128,13 +131,29 @@ export const triggerRefresh = async (options?: { force?: boolean }) => {
         const startTime = Date.now();
         console.log('[DataSync] Starting parallel data fetch...');
 
-        // Fetch all data in parallel for maximum speed
-        await Promise.all([
-          projectStore.fetchProjects(force),
-          projectStore.fetchUserProjectAssignments(user.id, force),
-          taskStore.fetchTasks(force),
-          userStore.fetchUsers()
-        ]);
+        const snapshotLoaded = taskStore.companySnapshotLoaded === true;
+        if (__DEV__) {
+          const mode = force
+            ? "full"
+            : snapshotLoaded
+              ? "what-changed"
+              : "full-no-snapshot";
+          require("../dev/listSyncTrafficLog").recordListSyncDecision(mode);
+        }
+        if (!force && snapshotLoaded) {
+          await Promise.all([
+            projectStore.fetchUserProjectAssignments(user.id, false),
+            taskStore.syncTaskChanges(),
+          ]);
+        } else {
+          const fetchForce = force || follow;
+          await Promise.all([
+            projectStore.fetchProjects(fetchForce),
+            projectStore.fetchUserProjectAssignments(user.id, fetchForce),
+            taskStore.fetchTasks(fetchForce),
+            userStore.fetchUsers()
+          ]);
+        }
         
         const duration = Date.now() - startTime;
         console.log(`[DataSync] ✓ Fresh data fetched from Supabase in ${duration}ms`, new Date().toLocaleTimeString());
@@ -200,8 +219,8 @@ export const DataRefreshManager = () => {
           if (AppState.currentState !== 'active') {
             return;
           }
-          console.log('[DataSync] App foregrounded - force syncing data...');
-          void triggerRefresh({ force: true });
+          console.log('[DataSync] App foregrounded - syncing data...');
+          void triggerRefresh({ follow: true });
         }, 750);
       }
       appState.current = nextAppState;
@@ -212,18 +231,51 @@ export const DataRefreshManager = () => {
 
     // Set up periodic polling (every 60 seconds) as fallback
     // Note: Real-time subscriptions handle most updates, polling is backup
-    refreshInterval = setInterval(() => {
-      if (AppState.currentState === 'active' && user) {
-        handleRefresh();
+    let started = false;
+    const startSync = () => {
+      if (started) return;
+      started = true;
+      const taskState = useTaskStore.getState();
+      if (!savedTasksBelongToUser(taskState.savedForUserId, user.id)) {
+        clearRequestCoordinator();
+        void useTaskStore.persist.clearStorage();
+        useTaskStore.setState({
+          tasks: [],
+          companySnapshotLoaded: false,
+          taskChangeCursor: null,
+          activityChangeCursor: null,
+          taskCursorAppliedIds: [],
+          activityCursorAppliedIds: [],
+          savedForUserId: null,
+        });
       }
-    }, 60000); // 60 seconds - reduced since RealtimeSyncManager handles most updates
+      refreshInterval = setInterval(() => {
+        if (AppState.currentState === 'active' && user) {
+          handleRefresh();
+        }
+      }, 60000);
 
-    // Initial sync
-    lastDataHash = generateDataHash();
-    handleRefresh();
+      lastDataHash = generateDataHash();
+      void handleRefresh();
+    };
+
+    let unsubscribeHydration: (() => void) | null = null;
+    if (useTaskStore.persist.hasHydrated()) {
+      startSync();
+    } else {
+      unsubscribeHydration = useTaskStore.persist.onFinishHydration(() => {
+        startSync();
+      });
+      if (useTaskStore.persist.hasHydrated()) {
+        unsubscribeHydration();
+        unsubscribeHydration = null;
+        startSync();
+      }
+    }
 
     // Cleanup
     return () => {
+      unsubscribeHydration?.();
       if (subscription) {
         subscription.remove();
       }

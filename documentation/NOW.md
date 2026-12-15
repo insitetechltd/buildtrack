@@ -4,9 +4,9 @@
 
 ---
 
-## Current status (2026-12-01) — read this first
+## Current status (2026-12-15) — read this first
 
-**App on `main`:** Taskr **1.1.5**, `app.json` build **306**. **Store:** **1.1.4 (284)** is still READY_FOR_SALE in Hong Kong until Apple approves **1.1.5 (306)**. That version is **WAITING_FOR_REVIEW** (submission `954a1655-052d-44fe-bc42-bdf5cd96c858`). Release type is **AFTER_APPROVAL**, so it replaces 1.1.4 when Apple approves. **1.1.3 (280)** is also approved. The 1.1.5 line has no PROD prove. Latest TestFlight upload is **306** (the camera leads the task dock; the report plus sits beside Send, with Archive inside that menu; empty notes say Comment...).
+**App on `main`:** Taskr **1.1.5**, `app.json` build **306**. **Store:** **1.1.5** is live in Hong Kong, released 2026-12-03. The attached build is **306**. **1.1.4 (284)** and **1.1.3 (280)** stay approved history. The 1.1.5 line has no PROD prove.
 
 **Binary gap a bot misses if it stops at “TF 288”:** git never recorded build **288**. After store build **280**, `app.json` jumps to **286** (`dad38e3`, version **1.1.5**) then **287** (`20f2db6`, library opens newest-first). The next committed bake is **TestFlight 289** (parent build 287). Session notes below the 289 entry are the 1.1.3 line. ASC **280 is approved**, not rejected. **`M-REPORT-01` is Closed.**
 
@@ -37,17 +37,29 @@
 
 **Restore point:** tag `restore/pre-m-authz-02` is this clean tree (TestFlight **301**, `a5d1705`, plus this note and the `M-AUTHZ-02` review). If multi-company implementation fails, check out that tag and stop. Do not keep going from the broken tree. Parked off this point, not part of the return: branch `preserve/pre-m-authz-02-wip` (web spike and the uncommitted activity-card press).
 
-**Doing:** JEB demo on **2026-12-02**. Do not start the EAS exit or the iOS SDK upgrade during the demo.
+**Doing (user order 2026-12-15):** Finish **`M-SYNC-01`**, then **`M-WEIGHT-01`**, and land both on `main` before Leave EAS. Leave EAS, then **ITMS-90725**, then **`M-AUTHZ-02`**, stay the queue after those two.
 
-**Next after that demo:** **Leave EAS.** The IPA is already built on this Mac. `eas submit` is only the courier to App Store Connect, and that queue is now the slow part of CBP (build 305 waited 47 minutes). After the demo, send the local IPA straight to App Store Connect and stop using EAS Submit. Do not start this before the demo. Until then, CBP still uses `eas submit`.
+**Next after those two land:** **Leave EAS**, then **ITMS-90725.** The current binary was built with the iOS 26.5 SDK. Starting April 2027, App Store Connect uploads must be built with the iOS 27 SDK or later (Xcode 27 or later). This sits above `M-AUTHZ-02`.
 
-**Then:** **ITMS-90725.** The current binary was built with the iOS 26.5 SDK. Starting April 2027, App Store Connect uploads must be built with the iOS 27 SDK or later (Xcode 27 or later). Do not upgrade during the demo. This sits above `M-AUTHZ-02`.
-
-**Then:** `M-AUTHZ-02` remains the product slice after that upgrade. **Idle-parallel:** `M-WEB-01` + `M-WEB-02` localhost spike implementation complete on `cursor/m-web-01-spike-20261016` (invite, project CRUD/archive, team/settings, task light edit, CSV import, workspace KPIs). Acceptance: `docs/superpowers/plans/2026-10-16-m-web-01-spike-acceptance.md`. No `app.insiteworks.co` deploy. Do not jump AUTHZ-02 Human Gate. Do not jump the EAS exit or the SDK upgrade ahead of the JEB demo.
+**Then:** `M-AUTHZ-02`. Human Gate before invite/RLS DDL. PRD: `docs/superpowers/specs/2026-10-07-m-authz-02-prd.md`. **Idle-parallel, already built, no deploy:** `M-WEB-01` + `M-WEB-02` on `cursor/m-web-01-spike-20261016`. Acceptance: `docs/superpowers/plans/2026-10-16-m-web-01-spike-acceptance.md`. Do not jump the Human Gate, and do not start that deploy ahead of Leaving EAS or the SDK upgrade.
 
 **Then:** `M-OPS-03`, then `M-AI-01` (PRD saved 2026-10-08: `docs/superpowers/specs/2026-10-08-m-ai-01-prd.md`; no build GO), then Wave 2.
 
-**Shelved:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30.
+**In the working tree, not on `main` (recorded 2026-12-04 from chat; do not start these ahead of Doing):**
+
+- **`M-SYNC-01` list sync and file cache.** Code is landing on `main`. Stamp review was GO on 2026-12-03. Jest for the slice is green. Two-phone proof has not run, so the slice is not closed. The traffic log and **Run list sync check** stay behind `__DEV__`. Write-up: `docs/superpowers/analysis/2026-12-02-list-sync-and-file-cache.md`.
+- **`M-WEIGHT-01` project share of a task.** Plan only. The written rule is partial credit against a fixed 100. The other rule, a task adds its whole share only at 100% done, is still open. Human Gate before any `project_weight` SQL. Plan: `docs/superpowers/plans/2026-12-03-project-task-weight.md`.
+
+**Parked, and missing from this file until 2026-12-04:**
+
+- Delete the unused `insite-sandbox` preview on the dev project when ready. Do not delete `main`. From this repo: `supabase branches list`, then `supabase branches delete insite-sandbox --yes`.
+- **PR 40** is open: a report-up that does not show in the PM team queue. Branch `cursor/fix-report-up-pm-queue-visibility-73a8`.
+- **BUG-002** and **BUG-003** are still Open in `documentation/BUG_INVENTORY.md` (2026-07-10). They have not been re-checked on 1.1.5.
+- Android Play listing was asked on 2026-09-02. No store build came out of that chat. It is not on the iOS spine.
+- `https://app.insiteworks.co/taskr/` did not answer on 2026-12-04. A September chat already ended on that address failing. `M-WEB-01` has no deploy.
+- Restore the Taskr landing pricing block when pricing should be public. It is hidden on purpose (`5309d52`, `docs/taskr/index.html`).
+
+**Shelved, already recorded:** `M-PERF-04` Phase 2. **Left off `main` on purpose:** draft PRs 22, 23, 28, 29, 30, and later drafts 33–36. Activity-card press stays on `preserve/pre-m-authz-02-wip`. UI-08 Maestro note readback is still PARTIAL. The 1.1.5 line has no PROD prove.
 
 ---
 

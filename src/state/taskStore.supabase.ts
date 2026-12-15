@@ -59,6 +59,8 @@ import {
   updateTaskStrippingEvolvedColumns,
 } from "./schemaDualPath";
 import { RECENT_ACTIVITY_WINDOW_MS } from "../ui/contracts/activityFeed";
+import { buildPersistedTaskSlice } from "./taskPersistBudget";
+import { forgetEvidenceFile } from "../api/evidenceFileCache";
 
 export type { QueryMeta } from "../api/supabase";
 export type { TaskDerivedState, TaskPreview } from "./taskDerivedState";
@@ -280,6 +282,169 @@ async function fetchListableTasksAssignedToUser(
   return { data: merged, error: null };
 }
 
+const DELTA_PAGE_CAP = 1000;
+
+type OpenTaskLoad =
+  | { status: "task"; task: Task; activityCount: number }
+  | { status: "absent"; code: string | null }
+  | { status: "failed" };
+
+function maxIso(values: Array<string | null | undefined>): string | null {
+  let max: string | null = null;
+  for (const value of values) {
+    if (!value) continue;
+    if (max == null || value > max) max = value;
+  }
+  return max;
+}
+
+function companySnapshotFrom(tasks: Task[], nowIso: string) {
+  const taskChangeCursor = maxIso(tasks.map((task) => task.updatedAt)) ?? nowIso;
+  const activityChangeCursor =
+    maxIso(tasks.flatMap((task) => (task.activities ?? []).map((activity) => activity.createdAt))) ??
+    nowIso;
+  return {
+    companySnapshotLoaded: true as const,
+    taskChangeCursor,
+    activityChangeCursor,
+    taskCursorAppliedIds: tasks.filter((task) => task.updatedAt === taskChangeCursor).map((task) => task.id),
+    activityCursorAppliedIds: tasks
+      .filter((task) => (task.activities ?? []).some((activity) => activity.createdAt === activityChangeCursor))
+      .map((task) => task.id),
+  };
+}
+
+function advanceCursor(
+  current: string,
+  appliedIds: string[],
+  rows: Array<{ id: string; stamp: string }>,
+) {
+  let cursor = current;
+  for (const row of rows) {
+    if (row.stamp > cursor) cursor = row.stamp;
+  }
+  const kept = new Set(cursor === current ? appliedIds : []);
+  for (const row of rows) {
+    if (row.stamp === cursor) kept.add(row.id);
+  }
+  return { cursor, appliedIds: [...kept] };
+}
+
+async function loadOpenTask(
+  client: NonNullable<typeof supabase>,
+  id: string,
+): Promise<OpenTaskLoad> {
+  try {
+    const { data: taskData, error: taskError } = await client
+      .from("tasks")
+      .select("*")
+      .eq("id", id)
+      .is("cancelled_at", null)
+      .is("archived_at", null)
+      .is("deleted_at", null)
+      .single();
+
+    if (taskError?.code === "PGRST116" || !taskData) {
+      return { status: "absent", code: taskError?.code ?? null };
+    }
+    if (taskError) {
+      return { status: "failed" };
+    }
+
+    const { data: activitiesData, error: activitiesError } = await client
+      .from("task_activities")
+      .select("*")
+      .eq("task_id", id)
+      .order("timestamp", { ascending: true });
+
+    const activityRows = activitiesError ? [] : activitiesData || [];
+    const transformedActivities: TaskActivity[] = activityRows.map((activity) => ({
+      id: activity.id,
+      taskId: activity.task_id,
+      userId: activity.user_id,
+      activityType: activity.activity_type as ActivityType,
+      timestamp: activity.timestamp,
+      data: activity.data,
+      description: activity.description || "",
+      completionPercentage: activity.completion_percentage,
+      status: activity.status as TaskStatus | undefined,
+      notificationsSent: activity.notifications_sent || false,
+      notifiedAt: activity.notified_at,
+      createdAt: activity.created_at,
+    }));
+    const transformedUpdates = mapActivitiesToCompatUpdates(transformedActivities);
+
+    const fromCol = Array.isArray(taskData.assigned_to)
+      ? taskData.assigned_to.map((assigneeId: unknown) => String(assigneeId))
+      : [];
+    const junctionMap = await hydrateAssigneesFromJunction(client, [String(taskData.id)]);
+    const normalizedAssignedTo = coalesceAssignees(fromCol, junctionMap.get(String(taskData.id)) || []);
+    const fromAttachments = Array.isArray(taskData.attachments) ? taskData.attachments : [];
+    const filesMap = await hydrateAttachmentsFromTaskFiles(client, [String(taskData.id)]);
+    const fromStars = Array.isArray(taskData.starred_by_users)
+      ? taskData.starred_by_users.map((starId: unknown) => String(starId))
+      : [];
+    const starsMap = await hydrateStarsFromTaskStars(client, [String(taskData.id)]);
+
+    const transformedTask = normalizeTaskActivityCompatibility({
+      id: taskData.id,
+      projectId: taskData.project_id,
+      parentTaskId: taskData.parent_task_id,
+      nestingLevel: taskData.nesting_level,
+      rootTaskId: taskData.root_task_id,
+      title: taskData.title,
+      description: taskData.description,
+      taskReference: taskData.task_reference || undefined,
+      billingStatus: (taskData.billing_status || "non_billable") as BillingStatus,
+      priority: taskData.priority,
+      category: taskData.category,
+      dueDate: taskData.due_date,
+      status: resolveClientTaskStatus(taskData) as TaskStatus,
+      completionPercentage: taskData.completion_percentage,
+      assignedTo: normalizedAssignedTo,
+      primaryAssigneeId: taskData.primary_assignee_id ? String(taskData.primary_assignee_id) : undefined,
+      delegatedUserIds: Array.isArray(taskData.delegated_user_ids)
+        ? taskData.delegated_user_ids.map((userId: unknown) => String(userId))
+        : undefined,
+      assignedBy: taskData.assigned_by ? String(taskData.assigned_by) : "",
+      originalAssignedBy: taskData.original_assigned_by ? String(taskData.original_assigned_by) : undefined,
+      containerId: taskData.container_id ? String(taskData.container_id) : undefined,
+      subContainerId: taskData.sub_container_id ? String(taskData.sub_container_id) : undefined,
+      tags: Array.isArray(taskData.tags) ? taskData.tags.map((tag: unknown) => String(tag)) : [],
+      locationOnSite: taskData.location_on_site || undefined,
+      location: taskData.location,
+      attachments: fromAttachments.length > 0 ? fromAttachments : filesMap.get(String(taskData.id)) || [],
+      starredByUsers: fromStars.length > 0 ? fromStars : starsMap.get(String(taskData.id)) || [],
+      acceptedBy: taskData.accepted_by || undefined,
+      acceptedAt: taskData.accepted_at || undefined,
+      declinedReason: taskData.decline_reason || undefined,
+      reviewedBy: taskData.reviewed_by || undefined,
+      reviewedAt: taskData.reviewed_at || undefined,
+      cancelledAt: taskData.cancelled_at || null,
+      cancelledBy: taskData.cancelled_by || undefined,
+      deletedAt: taskData.deleted_at || undefined,
+      deletedBy: taskData.deleted_by || undefined,
+      archivedAt: taskData.archived_at || undefined,
+      archivedBy: taskData.archived_by || undefined,
+      createdAt: taskData.created_at,
+      updatedAt: taskData.updated_at,
+      activities: transformedActivities,
+      updates: transformedUpdates,
+      children: [],
+      hasUnreadChanges: taskData.has_unread_changes || false,
+      lastEditedAt: taskData.last_edited_at || undefined,
+    });
+
+    return {
+      status: "task",
+      task: transformedTask,
+      activityCount: activityRows.length,
+    };
+  } catch {
+    return { status: "failed" };
+  }
+}
+
 function taskSnapshotsMatch(left: Task, right: Task): boolean {
   const leftActivityTail = left.activities?.[left.activities.length - 1]?.id;
   const rightActivityTail = right.activities?.[right.activities.length - 1]?.id;
@@ -308,6 +473,13 @@ interface TaskStore {
   taskFetchTimestamps: Record<string, number>; // taskId -> timestamp
   // Cache timestamp for all tasks fetch
   allTasksFetchTimestamp: number | null; // When all tasks were last fetched
+  /** True only after a full company fetch has applied in this session. */
+  companySnapshotLoaded: boolean;
+  taskChangeCursor: string | null;
+  activityChangeCursor: string | null;
+  taskCursorAppliedIds: string[];
+  activityCursorAppliedIds: string[];
+  savedForUserId: string | null;
   setTaskQueryMeta: (resourceKey: string, updates: Partial<QueryMeta>) => void;
   beginTaskQuery: (resourceKey: string, hasCachedData: boolean, manualRefresh?: boolean) => void;
   completeTaskQuerySuccess: (resourceKey: string, payloadIds: string[]) => void;
@@ -326,6 +498,7 @@ interface TaskStore {
   fetchTasksByProject: (projectId: string, forceRefresh?: boolean, options?: { background?: boolean }) => Promise<void>;
   fetchTasksByUser: (userId: string, forceRefresh?: boolean, options?: { background?: boolean }) => Promise<void>;
   fetchTaskById: (id: string, forceRefresh?: boolean) => Promise<Task | null>;
+  syncTaskChanges: () => Promise<void>;
   fetchProjectLocations: (projectId: string) => Promise<ProjectLocationRecord[]>;
   fetchProjectContainers: (projectId: string) => Promise<ProjectContainerRecord[]>;
   
@@ -495,6 +668,12 @@ export const useTaskStore = create<TaskStore>()(
       error: null,
       taskFetchTimestamps: {}, // Track when tasks were last fetched
       allTasksFetchTimestamp: null, // Track when all tasks were last fetched
+      companySnapshotLoaded: false,
+      taskChangeCursor: null,
+      activityChangeCursor: null,
+      taskCursorAppliedIds: [],
+      activityCursorAppliedIds: [],
+      savedForUserId: null,
       setTaskQueryMeta: (resourceKey, updates) => {
         set((state) => ({
           taskQueryMeta: {
@@ -878,6 +1057,7 @@ export const useTaskStore = create<TaskStore>()(
               }
 
               get().reconcileFetchedTasks(transformedTasks);
+              set(companySnapshotFrom(transformedTasks, new Date().toISOString()));
               return get().tasks;
             },
             {
@@ -1356,145 +1536,15 @@ export const useTaskStore = create<TaskStore>()(
           const result = await runSingleFlightRequest(
             resourceKey,
             async () => {
-          // Fetch task data (exclude cancelled, archived, and deleted tasks)
-          const { data: taskData, error: taskError } = await supabaseClient
-            .from('tasks')
-            .select('*')
-            .eq('id', id)
-            .is('cancelled_at', null) // Only fetch non-cancelled tasks
-            .is('archived_at', null) // Only fetch non-archived tasks
-            .is('deleted_at', null) // Only fetch non-deleted tasks (maintains audit trail)
-            .single();
-
-          // Archived/cancelled/deleted rows are excluded, so .single() returns PGRST116.
-          // That is expected after archive — do not surface it as a user-visible fetch error.
-          if (taskError?.code === 'PGRST116' || !taskData) {
-            return null;
-          }
-
-          if (taskError) throw taskError;
-
-          // Fetch task activities (unified table)
-          const { data: activitiesData, error: activitiesError } = await supabaseClient
-            .from('task_activities')
-            .select('*')
-            .eq('task_id', id)
-            .order('timestamp', { ascending: true });
-
-          if (activitiesError) {
-            console.error('Error fetching task activities:', activitiesError);
-            // Continue without activities rather than failing completely
-          }
-
-          // Transform activities data to TaskActivity format
-          const transformedActivities: TaskActivity[] = (activitiesData || []).map(activity => ({
-            id: activity.id,
-            taskId: activity.task_id,
-            userId: activity.user_id,
-            activityType: activity.activity_type as ActivityType,
-            timestamp: activity.timestamp,
-            data: activity.data,
-            description: activity.description || '',
-            completionPercentage: activity.completion_percentage,
-            status: activity.status as TaskStatus | undefined,
-            notificationsSent: activity.notifications_sent || false,
-            notifiedAt: activity.notified_at,
-            createdAt: activity.created_at,
-          }));
-
-          // Recent Activity reads updates. Keep report events in that list.
-          const transformedUpdates = mapActivitiesToCompatUpdates(transformedActivities);
-
-          const fromCol = Array.isArray(taskData.assigned_to)
-            ? taskData.assigned_to.map((assigneeId: unknown) => String(assigneeId))
-            : [];
-          const junctionMap = await hydrateAssigneesFromJunction(supabaseClient, [
-            String(taskData.id),
-          ]);
-          const normalizedAssignedTo = coalesceAssignees(
-            fromCol,
-            junctionMap.get(String(taskData.id)) || [],
-          );
-          const normalizedAssignedBy = taskData.assigned_by ? String(taskData.assigned_by) : '';
-
-          const fromAttachments = Array.isArray(taskData.attachments)
-            ? taskData.attachments
-            : [];
-          const filesMap = await hydrateAttachmentsFromTaskFiles(supabaseClient, [
-            String(taskData.id),
-          ]);
-          const fromStars = Array.isArray(taskData.starred_by_users)
-            ? taskData.starred_by_users.map((id: unknown) => String(id))
-            : [];
-          const starsMap = await hydrateStarsFromTaskStars(supabaseClient, [
-            String(taskData.id),
-          ]);
-          const resolvedAttachments =
-            fromAttachments.length > 0
-              ? fromAttachments
-              : filesMap.get(String(taskData.id)) || [];
-          const resolvedStars =
-            fromStars.length > 0
-              ? fromStars
-              : starsMap.get(String(taskData.id)) || [];
-
-          // Transform Supabase data to match local interface
-          const transformedTask = normalizeTaskActivityCompatibility({
-            id: taskData.id,
-            projectId: taskData.project_id,
-            parentTaskId: taskData.parent_task_id,
-            nestingLevel: taskData.nesting_level,
-            rootTaskId: taskData.root_task_id,
-            title: taskData.title,
-            description: taskData.description,
-            taskReference: taskData.task_reference || undefined,
-            billingStatus: (taskData.billing_status || "non_billable") as BillingStatus,
-            priority: taskData.priority,
-            category: taskData.category,
-            dueDate: taskData.due_date,
-            status: resolveClientTaskStatus(taskData) as TaskStatus,
-            completionPercentage: taskData.completion_percentage,
-            assignedTo: normalizedAssignedTo,
-            primaryAssigneeId: taskData.primary_assignee_id ? String(taskData.primary_assignee_id) : undefined,
-            delegatedUserIds: Array.isArray(taskData.delegated_user_ids)
-              ? taskData.delegated_user_ids.map((userId: unknown) => String(userId))
-              : undefined,
-            assignedBy: normalizedAssignedBy,
-            originalAssignedBy: taskData.original_assigned_by
-              ? String(taskData.original_assigned_by)
-              : undefined,
-            containerId: taskData.container_id ? String(taskData.container_id) : undefined,
-            subContainerId: taskData.sub_container_id ? String(taskData.sub_container_id) : undefined,
-            tags: Array.isArray(taskData.tags) ? taskData.tags.map((tag: unknown) => String(tag)) : [],
-            locationOnSite: taskData.location_on_site || undefined,
-            location: taskData.location,
-            attachments: resolvedAttachments,
-            // Legacy fields for backward compatibility (derived from status)
-            acceptedBy: taskData.accepted_by || undefined,
-            acceptedAt: taskData.accepted_at || undefined,
-            declinedReason: taskData.decline_reason || undefined,
-            reviewedBy: taskData.reviewed_by || undefined,
-            reviewedAt: taskData.reviewed_at || undefined,
-            // Starring
-            starredByUsers: resolvedStars,
-            cancelledAt: taskData.cancelled_at || null,
-            cancelledBy: taskData.cancelled_by || undefined,
-            deletedAt: taskData.deleted_at || undefined,
-            deletedBy: taskData.deleted_by || undefined,
-            archivedAt: taskData.archived_at || undefined,
-            archivedBy: taskData.archived_by || undefined,
-            createdAt: taskData.created_at,
-            updatedAt: taskData.updated_at,
-            activities: transformedActivities,
-            updates: transformedUpdates, // Backward compatibility
-            children: [],
-            // Edit history and notifications
-            hasUnreadChanges: taskData.has_unread_changes || false,
-            lastEditedAt: taskData.last_edited_at || undefined,
-          });
-
-              get().mergeTask(transformedTask);
-              return transformedTask;
+              const loaded = await loadOpenTask(supabaseClient, id);
+              if (loaded.status === "task") {
+                get().mergeTask(loaded.task);
+                return loaded.task;
+              }
+              if (loaded.status === "absent") {
+                return null;
+              }
+              throw new Error("fetchTaskById failed");
             },
             {
               staleMs: TASK_FRESH_MS,
@@ -1510,6 +1560,123 @@ export const useTaskStore = create<TaskStore>()(
           console.error('Error fetching task:', error);
           get().completeTaskQueryError(resourceKey, error.message, Boolean(cachedTask));
           return null;
+        }
+      },
+
+      syncTaskChanges: async () => {
+        if (!get().companySnapshotLoaded || !get().taskChangeCursor || !get().activityChangeCursor) {
+          await get().fetchTasks(true);
+          return;
+        }
+
+        const sessionClient = await getSessionScopedSupabase();
+        if (!sessionClient) return;
+
+        const taskCursor = get().taskChangeCursor;
+        const activityCursor = get().activityChangeCursor;
+        if (!taskCursor || !activityCursor) return;
+
+        try {
+          const taskQuery = await sessionClient
+            .from("tasks")
+            .select("id, updated_at, archived_at, deleted_at, cancelled_at")
+            .gte("updated_at", taskCursor);
+          if (taskQuery.error) return;
+          const taskRows = taskQuery.data || [];
+          if (taskRows.length >= DELTA_PAGE_CAP) {
+            await get().fetchTasks(true);
+            return;
+          }
+
+          const activityQuery = await sessionClient
+            .from("task_activities")
+            .select("task_id, created_at")
+            .gte("created_at", activityCursor);
+          if (activityQuery.error) return;
+          const activityRows = activityQuery.data || [];
+          if (activityRows.length >= DELTA_PAGE_CAP) {
+            await get().fetchTasks(true);
+            return;
+          }
+
+          const appliedTasks = new Set(get().taskCursorAppliedIds);
+          const appliedActivities = new Set(get().activityCursorAppliedIds);
+          const pending = new Map<string, { id: string; evict: boolean; taskStamp: string | null; activityStamp: string | null }>();
+
+          for (const row of taskRows) {
+            const id = String(row.id);
+            const stamp = String(row.updated_at || "");
+            if (stamp === taskCursor && appliedTasks.has(id)) continue;
+            pending.set(id, {
+              id,
+              evict: Boolean(row.archived_at || row.deleted_at || row.cancelled_at),
+              taskStamp: stamp,
+              activityStamp: null,
+            });
+          }
+
+          for (const row of activityRows) {
+            const id = String(row.task_id);
+            const stamp = String(row.created_at || "");
+            if (pending.has(id)) {
+              const current = pending.get(id)!;
+              current.activityStamp = stamp;
+              continue;
+            }
+            if (stamp === activityCursor && appliedActivities.has(id)) continue;
+            pending.set(id, { id, evict: false, taskStamp: null, activityStamp: stamp });
+          }
+
+          let failed = false;
+          const appliedTaskRows: Array<{ id: string; stamp: string }> = [];
+          const appliedActivityRows: Array<{ id: string; stamp: string }> = [];
+
+          for (const item of pending.values()) {
+            if (item.evict) {
+              get().evictTaskFromCache(item.id);
+              if (item.taskStamp) appliedTaskRows.push({ id: item.id, stamp: item.taskStamp });
+              if (item.activityStamp) appliedActivityRows.push({ id: item.id, stamp: item.activityStamp });
+              continue;
+            }
+
+            const loaded = await loadOpenTask(sessionClient, item.id);
+            if (loaded.status === "failed" || (loaded.status === "absent" && loaded.code !== "PGRST116")) {
+              failed = true;
+              continue;
+            }
+            if (loaded.status === "absent") {
+              get().evictTaskFromCache(item.id);
+              if (item.taskStamp) appliedTaskRows.push({ id: item.id, stamp: item.taskStamp });
+              continue;
+            }
+            if (loaded.activityCount >= DELTA_PAGE_CAP) {
+              await get().fetchTasks(true);
+              return;
+            }
+
+            const previous = get().tasks.find((task) => task.id === item.id);
+            const nextPaths = new Set(loaded.task.attachments ?? []);
+            const removedPaths = (previous?.attachments ?? []).filter((path) => !nextPaths.has(path));
+            get().mergeTask(loaded.task);
+            for (const storagePath of removedPaths) {
+              void forgetEvidenceFile(storagePath);
+            }
+            if (item.taskStamp) appliedTaskRows.push({ id: item.id, stamp: item.taskStamp });
+            if (item.activityStamp) appliedActivityRows.push({ id: item.id, stamp: item.activityStamp });
+          }
+
+          if (failed) return;
+
+          const nextTasks = advanceCursor(taskCursor, get().taskCursorAppliedIds, appliedTaskRows);
+          const nextActivities = advanceCursor(activityCursor, get().activityCursorAppliedIds, appliedActivityRows);
+          set({
+            taskChangeCursor: nextTasks.cursor,
+            taskCursorAppliedIds: nextTasks.appliedIds,
+            activityChangeCursor: nextActivities.cursor,
+            activityCursorAppliedIds: nextActivities.appliedIds,
+          });
+        } catch (error) {
+          console.error("[tasks] syncTaskChanges failed", error);
         }
       },
 
@@ -5098,7 +5265,14 @@ export const useTaskStore = create<TaskStore>()(
         return {
           ...currentState,
           ...persisted,
-          tasks: normalizePersistedTasks(persisted.tasks as Task[] | undefined),
+          tasks: normalizePersistedTasks(persisted.tasks as Task[] | undefined).map((task) =>
+            task.updates.length > 0
+              ? task
+              : {
+                  ...task,
+                  updates: mapActivitiesToCompatUpdates(task.activities ?? []),
+                },
+          ),
           archivedTasks: normalizePersistedTasks(persisted.archivedTasks as Task[] | undefined),
           taskReadStatuses: Array.isArray(persisted.taskReadStatuses)
             ? persisted.taskReadStatuses
@@ -5108,16 +5282,24 @@ export const useTaskStore = create<TaskStore>()(
           taskQueryMeta: persisted.taskQueryMeta || currentState.taskQueryMeta,
         };
       },
-      partialize: (state) => ({
-        // Persist read-state only. Full task/archived payloads + queryMeta maps were
-        // JSON.stringified on every write; Hermes OOM'd the JS heap after login under
-        // Maestro (Object.entries → JSON.stringify in crash stacks). Refetch from Supabase.
-        tasks: [],
-        archivedTasks: [],
-        taskReadStatuses: state.taskReadStatuses,
-        allTasksFetchTimestamp: state.allTasksFetchTimestamp,
-        taskQueryMeta: {},
-      }),
+      partialize: (state) => {
+        // Save a bounded copy of the open list. The live objects are not stringified.
+        // The old save walked those objects plus query meta on every write and the
+        // JS heap aborted during login. 150 ordinary tasks are a few hundred KB.
+        let savedForUserId: string | null = state.savedForUserId ?? null;
+        try {
+          savedForUserId =
+            require("./authStore").useAuthStore.getState().user?.id ?? savedForUserId;
+        } catch {
+          savedForUserId = state.savedForUserId ?? null;
+        }
+        return {
+          ...buildPersistedTaskSlice(state),
+          savedForUserId,
+          taskReadStatuses: state.taskReadStatuses,
+          allTasksFetchTimestamp: state.allTasksFetchTimestamp,
+        };
+      },
     }
   )
 );

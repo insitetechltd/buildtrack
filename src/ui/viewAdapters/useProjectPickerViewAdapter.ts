@@ -8,6 +8,8 @@ import { useTaskStore } from "@/state/taskStore.supabase";
 import { useUserStore } from "@/state/userStore.supabase";
 import type { ProjectPickerScreenViewAdapterOutput } from "@/ui/contracts/viewAdapters";
 import { formatProjectStatusLabel } from "@/ui/contracts/projectStatus";
+import { pickerProgressPercent, pickerStatusKey } from "@/ui/contracts/projectPickerProgress";
+import { getResponsibilityToken, isTaskOverdue } from "@/utils/accountabilityEngine";
 
 export interface ProjectPickerViewAdapterProps {
   allowBack?: boolean;
@@ -28,6 +30,7 @@ export function useProjectPickerViewAdapter(
   const { user } = useAuthStore();
   const projectStore = useProjectStoreWithInit();
   const taskStore = useTaskStore();
+  const tasks = useTaskStore((state) => state.tasks);
   const userStore = useUserStore();
   const projectFilterStore = useProjectFilterStore();
   const [isProjectSwitching, setIsProjectSwitching] = useState(false);
@@ -97,16 +100,34 @@ export function useProjectPickerViewAdapter(
             ? "Loading"
             : "Ready",
       },
-      projectItems: userProjects.map((project) => ({
-        id: `project-picker:${project.id}`,
-        projectId: project.id,
-        title: project.name,
-        description: project.description,
-        statusLabel: formatProjectStatusLabel(project.status),
-        isSelected: projectFilterStore.selectedProjectId === project.id,
-        density: "standard",
-        structuralState,
-      })),
+      projectItems: userProjects.map((project) => {
+        const projectTasks = tasks.filter((task) => task.projectId === project.id);
+        const statusKey = pickerStatusKey(project.status, project.endDate, Date.now());
+        let openTaskCount = 0;
+        let overdueTaskCount = 0;
+        if (user) {
+          for (const task of projectTasks) {
+            if (getResponsibilityToken(task, user.id) === "VOID_ARCHIVED") continue;
+            openTaskCount += 1;
+            if (isTaskOverdue(task)) overdueTaskCount += 1;
+          }
+        }
+        return {
+          id: `project-picker:${project.id}`,
+          projectId: project.id,
+          title: project.name,
+          description: project.description,
+          statusLabel: formatProjectStatusLabel(project.status),
+          statusKey,
+          progressPercent: pickerProgressPercent(statusKey, projectTasks, project.id),
+          endDate: project.endDate ?? null,
+          openTaskCount,
+          overdueTaskCount,
+          isSelected: projectFilterStore.selectedProjectId === project.id,
+          density: "standard" as const,
+          structuralState,
+        };
+      }),
       selectedProjectId: projectFilterStore.selectedProjectId ?? null,
       isProjectSwitching,
       allowBack,
@@ -118,6 +139,8 @@ export function useProjectPickerViewAdapter(
     isProjectSwitching,
     projectFilterStore.selectedProjectId,
     structuralState,
+    tasks,
+    user,
     userProjects,
   ]);
 

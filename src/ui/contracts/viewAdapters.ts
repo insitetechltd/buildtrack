@@ -660,6 +660,13 @@ export interface ProjectPickerListItem extends PrimitiveReadyItemBase {
   title: string;
   description: string;
   statusLabel: string;
+  /** planning | active | completed | cancelled | overdue */
+  statusKey: "planning" | "active" | "completed" | "cancelled" | "overdue";
+  /** Share-of-project percent. 0 when nothing is assigned. 100 when the project is completed. */
+  progressPercent: number;
+  endDate: string | null;
+  openTaskCount: number;
+  overdueTaskCount: number;
   isSelected: boolean;
 }
 

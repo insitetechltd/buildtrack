@@ -28,20 +28,23 @@ This document is the single canonical milestone inventory for the repository's W
 flowchart LR
   DONE["Done · M-OPS-ENV-01 ✓<br/>Store 1.1.4/284<br/>READY_FOR_SALE HK"]
   REPORT["1 · M-REPORT-01 ✓<br/>resolve-with-reply"]
-  AUTHZ02["2 · M-AUTHZ-02<br/>multi-company · now"]
-  OPS03["3 · M-OPS-03<br/>owner HQ"]
-  AI01["4 · M-AI-01<br/>field Q&A"]
-  WAVE2["5 · Wave 2<br/>WEB + DMS"]
+  PROG["2 · M-PROGRESS-01<br/>chooser · bar on row 2 · next"]
+  AUTHZ02["3 · M-AUTHZ-02<br/>multi-company"]
+  OPS03["4 · M-OPS-03<br/>owner HQ"]
+  AI01["5 · M-AI-01<br/>field Q&A"]
+  WAVE2["6 · Wave 2<br/>WEB + DMS"]
 
   DONE --> REPORT
-  REPORT --> AUTHZ02
+  REPORT --> PROG
+  PROG --> AUTHZ02
   AUTHZ02 --> OPS03
   OPS03 --> AI01
   AI01 --> WAVE2
 
   style DONE fill:#90ee90,stroke:#333,color:#111
   style REPORT fill:#90ee90,stroke:#333,color:#111
-  style AUTHZ02 fill:#ffe08a,stroke:#333,color:#111
+  style PROG fill:#ffe08a,stroke:#333,color:#111
+  style AUTHZ02 fill:#e8e8e8,stroke:#333,color:#111
   style OPS03 fill:#e8e8e8,stroke:#333,color:#111
   style AI01 fill:#e8e8e8,stroke:#333,color:#111
   style WAVE2 fill:#c9b3e6,stroke:#333,color:#111
@@ -49,7 +52,7 @@ flowchart LR
 
 **Store already live:** App Store **1.1.5** in Hong Kong, released 2026-12-03, attached build **306**. **1.1.4 (284)** and **1.1.3 (280)** stay approved history. The 1.1.5 line has no PROD prove. ASC unblock is not the current gate.
 
-**Session doing (2026-12-15), above the yellow box:** finish **`M-SYNC-01`**, then **`M-WEIGHT-01`**, and land both on `main`. Then leave EAS Submit, then **ITMS-90725** (iOS 27 SDK / Xcode 27 before April 2027 uploads). Then the yellow **`M-AUTHZ-02`** box. Pick-up detail stays in `./NOW.md`.
+**Session doing (2026-12-15, evening):** **`M-PROGRESS-01`** is next. It replaces Select Project. Tapping choose project lists the projects that person can already open. Line 1 is the name. Line 2 is the status beside the share-percent bar. Line 3 starts with the project due date, then the other KPIs. No progress shows 0%. A completed project is a full green bar at 100%. Built in the working tree. Not on main and not in TestFlight. **`M-SYNC-01`** phone proof and **`M-WEIGHT-01`** share screens stay open. Then **`M-AUTHZ-02`**. **Leave EAS** and **ITMS-90725** (iOS 27 SDK / Xcode 27) sit after that product path and before April 2027 uploads. Pick-up detail stays in `./NOW.md`.
 
 **Foundation already Closed (feeds the spine):** `M-OPS-02`, `M-BILL-01` (Phase D live Checkout + webhook v14), `M-AUTHZ-RC`, `M-DATA-04`, `captureSession`.
 
@@ -59,7 +62,8 @@ flowchart LR
 flowchart TB
   subgraph gateA ["Gate A — NOW"]
     REPORT["1 · M-REPORT-01 Closed"]
-    AUTHZ["2 · M-AUTHZ-02 now"]
+    PROG["2 · M-PROGRESS-01 next"]
+    AUTHZ["3 · M-AUTHZ-02"]
     P04["M-PERF-04 Phase 2 shelved"]
     UX01R["S-UX-01R optional"]
   end
@@ -81,7 +85,8 @@ flowchart TB
 
 | Gate | When | Start | Do not start |
 | --- | --- | --- | --- |
-| **A · NOW** | User-ordered 2026-12-15 | Finish **`M-SYNC-01`**, then **`M-WEIGHT-01`**, land both on `main`. Then **Leave EAS**, then **ITMS-90725**, then **`M-AUTHZ-02`** (Human Gate before invite/RLS DDL). Optional `S-UX-01R`. `M-PERF-04` Phase 2 stays shelved | `M-OPS-03`, `M-AI-01`, Wave 2, M-PERF-04 Phase 2 |
+| **A · NOW** | User-ordered 2026-12-15, evening | **`M-PROGRESS-01`**: replaces Select Project. Line 1 is the name. Line 2 is the status beside the share-percent bar. Line 3 starts with the project due date, then the other KPIs. No progress shows 0%. Complete is a full green bar at 100%. **`M-SYNC-01`** phone proof and **`M-WEIGHT-01`** share screens stay open. Then **`M-AUTHZ-02`** (Human Gate before invite/RLS DDL), then the web shell and the schedule table. Optional `S-UX-01R`. `M-PERF-04` Phase 2 stays shelved | `M-OPS-03`, `M-AI-01`, Wave 2, M-PERF-04 Phase 2, holding the path for Leave EAS or ITMS-90725 |
+| **Later · before April 2027** | After the product path | **Leave EAS**, then **ITMS-90725** (iOS 27 SDK / Xcode 27). Current binaries are the iOS 26.5 SDK. Warning 90725 is still a warning | Treating either item as a gate in front of `M-AUTHZ-02`, `M-WEB-01`, or the schedule table |
 | **B · Not ordered next** | Store already live (1.1.4/284 READY_FOR_SALE HK; 1.1.3/280 approved) | `M-DATA-05` B · privilege RLS · `M-PERF-01` B if dogfood hurts · `M-PERF-02` — not ahead of Gate A | Treating ASC unblock as the current gate |
 | **C · Post-AUTHZ** | After `M-AUTHZ-02` | `M-DAILY-01` Phases 1–2 (Phase 3 with `M-AI-01`) | Daily DDL before Human Gate |
 
@@ -116,12 +121,12 @@ flowchart TB
 ### Cheat sheet
 
 1. **Closed 2026-10-06:** **`M-REPORT-01`** Report resolve-with-reply audit (**E3c**). A close requires a typed note. Photos stay with that note. Still no DDL.
-2. **Doing (2026-12-15):** finish **`M-SYNC-01`**, then **`M-WEIGHT-01`**, and land both on `main`. **Then:** leave EAS Submit. The IPA stays a local build; the upload goes straight to App Store Connect. **Then:** **ITMS-90725** — rebuild with the iOS 27 SDK in Xcode 27 or later before April 2027 ASC uploads. Current binaries are the iOS 26.5 SDK. **Then, parked 2026-10-07:** **`M-AUTHZ-02`** multi-company. PRD: `../docs/superpowers/specs/2026-10-07-m-authz-02-prd.md`. Human Gate before invite/RLS DDL. Same-company close stays as shipped. Notice and one final comment only when the manager and the filer are different companies. Not inside `M-REPORT-01`.
+2. **Doing (2026-12-15, evening):** **`M-PROGRESS-01`** — replaces Select Project. Tapping choose project lists the projects that person can already open. Line 1 is the name. Line 2 is the project status beside the horizontal bar for the **`M-WEIGHT-01`** share percent. The percent sits at the end of the bar. Line 3 starts with the project due date (the project end date), then open and overdue when any. No progress to report shows an empty bar at 0%. A completed project shows a full green bar at 100%. The description leaves. Status words are Planning, On-going, Completed, Cancelled, or Overdue when the end date has passed and the project is not completed or cancelled. Tapping a row loads that project into the app the same way Select Project does now: it becomes the open project, the lists refresh, and this screen closes. Built in the working tree. Not on main and not in TestFlight. **`M-SYNC-01`** phone proof and the share-entry screens stay open. **Then:** **`M-AUTHZ-02`** multi-company. PRD: `../docs/superpowers/specs/2026-10-07-m-authz-02-prd.md`. Human Gate before invite/RLS DDL. Same-company close stays as shipped. Notice and one final comment only when the manager and the filer are different companies. The notice is derived from the shipped close. The filer’s later comment waits inside the Human Gate. **Then:** the web shell and the schedule table. **Later, before April 2027 uploads:** Leave EAS, then **ITMS-90725**. The IPA stays a local build and the upload goes straight to App Store Connect. The rebuild uses the iOS 27 SDK in Xcode 27 or later. Current binaries are the iOS 26.5 SDK.
 3. **Then:** **`M-OPS-03`** owner HQ destination contract. Stays on the ledger; not the immediate next.
 4. **Then:** **`M-AI-01`** (PRD saved 2026-10-08: `../docs/superpowers/specs/2026-10-08-m-ai-01-prd.md`; no build GO), then Wave 2.
 5. **Store:** App Store **1.1.5** is live in Hong Kong (released 2026-12-03, build **306**). **1.1.4/284** and **1.1.3/280** stay approved history. ASC unblock is not the current gate.
 6. **`M-PERF-04`:** Phase 1 is in TestFlight **294** (parallel uploads + non-blocking signed URL). Phase 2 (B3 compression retries, B4 binary upload, B5 optimistic create) is shelved — return only if a phone submit is still slow after that binary.
-7. **Also recorded.** **`M-SYNC-01`** is the current finish (list delta, 8 GB file drawer, bounded saved list, owner stamp). Phone proof has not run. **`M-WEIGHT-01`** is next (plan only until the screens land). Parked beside them: delete `insite-sandbox` (never `main`), open **PR 40** (report-up missing from the PM team queue), **BUG-002** / **BUG-003** still Open in `./BUG_INVENTORY.md`, Android Play listing not started, `https://app.insiteworks.co/taskr/` did not answer, and the Taskr pricing block stays hidden until someone restores `docs/taskr/index.html`.
+7. **Also recorded.** **`M-SYNC-01`** code is on `main` (list delta, 8 GB file drawer, bounded saved list, owner stamp). Phone proof has not run. **`M-WEIGHT-01`** share math is in the binary. The share field is not on screen, and the SQL has not been applied. **`M-PROGRESS-01`** is the next screen. Parked beside them: delete `insite-sandbox` (never `main`), open **PR 40** (report-up missing from the PM team queue), **BUG-002** / **BUG-003** still Open in `./BUG_INVENTORY.md`, Android Play listing not started, `https://app.insiteworks.co/taskr/` did not answer, and the Taskr pricing block stays hidden until someone restores `docs/taskr/index.html`.
 
 ## Milestone Inventory
 
@@ -268,7 +273,8 @@ flowchart TB
   - QA Validator D7 docs-review checklist 5/5 PASS: D7.1 map 6/6 headings + 6/6 SoT claims; D7.2 report §1-§4 headings EXACT, all 4 sections have subsections + non-empty Findings bullets with severity labels F-*; D7.3 backlog 11 entries 2P0/6P1/3P2; D7.4 anti-secret 0 matches on 3 deliverables; D7.5 F-003 carries 6-col explicit list + M-SUPABASE-03b placeholder + ROLLOUT WARNING. Minor cosmetic (F-007/F-008 IDs re-used in rebundled P2 entries) accepted as non-blocking.
   - Live-SQL Gate 1 status: skipped code-path only per hard rule #5 — no `~/.pgpass` file present. No credentials were asked for; anti-secret gate remains clean. A future M-SUPABASE-02a/b/c session should re-run WS_SUPABASE_01_READONLY_AUDIT.sql via Supabase Dashboard SQL Editor or provisioned psql pooler creds to convert UNKNOWNs (RLS, FKs, publication membership, bucket policy, indexes) to confirmed-live evidence before closing remediation placeholders.
 | WS-DATA / M-SYNC-01 | List delta, 8 GB evidence drawer, bounded saved task list | Pipeline — **user-ordered finish 2026-12-15; Jest green; phone proof not run** | None for the code. Two-phone proof still required before close | 15.066 | Write-up: `../docs/superpowers/analysis/2026-12-02-list-sync-and-file-cache.md`. Stamp review GO 2026-12-03. Dev builds write `list-sync-traffic.jsonl` and show **Run list sync check** in Developer Settings. That button and the file writer are behind `__DEV__` and are not in a TestFlight binary. Pre-existing `activityFeed.ts` typecheck error is deferred and is not this slice’s close. |
-| WS-FIELD / M-WEIGHT-01 | Task share of the project, and the project completion that follows | Pipeline — **next after M-SYNC-01 lands (user order 2026-12-15)** | Human Gate before `project_weight` SQL | 15.067 | Plan: `../docs/superpowers/plans/2026-12-03-project-task-weight.md`. Written rule is partial credit against a fixed 100. Share is top-level tasks only. |
+| WS-FIELD / M-WEIGHT-01 | Task share of the project, and the project completion that follows | Pipeline — share math on `main`; screens and SQL not done | Human Gate before `project_weight` SQL | 15.067 | Plan: `../docs/superpowers/plans/2026-12-03-project-task-weight.md`. Written rule is partial credit against a fixed 100. A task with no share splits the remainder equally with the other tasks that have no share. Share is top-level tasks only. The percent shows on **`M-PROGRESS-01`**, which replaces Select Project. |
+| WS-FIELD / M-PROGRESS-01 | Select Project lists each project, then its counts, then its progress bar | Pipeline — **next (user order 2026-12-15, evening)** | Replaces the project chooser. No new column | 15.068 | Tapping choose project lists the projects that person can already open. Line 1 is the name. Line 2 is the project status beside the horizontal bar for the `M-WEIGHT-01` share percent. The percent sits at the end of the bar. Status words are Planning, On-going, Completed, Cancelled, or Overdue when the end date has passed and the project is not completed or cancelled. Line 3 starts with the project due date, which is the project end date, then open tasks, and overdue tasks when there are any. No progress to report shows an empty bar at 0%. A completed project shows a full green bar at 100%. The description leaves. Tapping a row loads that project into the app the same way Select Project does now: it becomes the open project, the lists refresh, and this screen closes. Search stays above the list. This is not the Projects admin list. Entering a share stays on `M-WEIGHT-01`. |
 
 ## Deferred Context
 

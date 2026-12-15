@@ -228,6 +228,8 @@ export const en = {
     planning: "Planning",
     completed: "Completed",
     cancelled: "Cancelled",
+    overdue: "Overdue",
+    openTasks: "open",
     // Project card info
     leadPM: "Lead PM",
     noLocation: "No location",

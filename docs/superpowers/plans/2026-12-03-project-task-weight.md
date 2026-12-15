@@ -18,7 +18,7 @@ These two numbers stay on different controls. The worker’s completion circle d
 
 ## How the project percent is calculated
 
-The project total is always 100. A task with no share does not move the number. Unassigned share is unfinished work that has no task yet.
+The project total is always 100. A task with a share keeps that share. A task with no share splits the remaining percent equally with the other tasks that also have no share.
 
 For every task that has a share, is not cancelled, and is not deleted:
 
@@ -36,11 +36,15 @@ Worked example:
 
 The project is 50% complete, and 100% of it is on tasks.
 
-If Facade has not been created yet, Slab and Steel assign 70%. The project is still 50% complete, and the screen says 30% of the project has no task yet. Dividing by the assigned 70 would show 71% and hide the missing work. This slice does not do that.
+Ten tasks and no shares: each carries 10%. One of them finished and the other nine not started: the project is 10%.
+
+Ten tasks, one share set to 50%, and that task finished: the other nine each carry 50/9, which is 5.56%. If those nine are also finished, the project is 100%. If only the 50% task is finished, the project is 50%.
+
+If every task already has a share and those shares add up to less than 100, the gap stays work with no task. The equal split only covers tasks that exist and have no share. Slab at 40 and half done, plus Steel at 30 and finished, with no other task, is still 50% of the project, and 30% has no task yet.
 
 Archived tasks still count. Finishing a task and then archiving it must not drop the project percent. Cancel and delete release that task’s share back to “no task yet.”
 
-A project with no shares does not show 0%. The project line stays hidden until at least one task has a share.
+A project with tasks and no shares still has a percent: the 100 is split across those tasks, then each slice is multiplied by that task’s completion. No tasks, or every counted task at 0% completion, shows 0%.
 
 The number is computed on the phone from tasks already loaded. It is not a column on the project, and it is not a new query. A share edit updates that task, so the existing minute change-check picks up that one task and the phone adds the points again.
 

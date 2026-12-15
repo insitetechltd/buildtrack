@@ -228,6 +228,8 @@ export const zhTW = {
     planning: "規劃中",
     completed: "已完成",
     cancelled: "已取消",
+    overdue: "逾期",
+    openTasks: "未完成",
     // Project card info
     leadPM: "項目統籌",
     noLocation: "無地點",

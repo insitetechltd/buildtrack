@@ -1,7 +1,8 @@
 /**
  * Share of a project (M-WEIGHT-01).
- * The project is always 100. A task contributes share × its own completion / 100.
- * Unassigned share is unfinished work with no task.
+ * The project is always 100. A task with a share keeps that share.
+ * Tasks with no share split the remaining percent equally.
+ * A gap stays only when every counted task already has a share and those shares add up to less than 100.
  */
 
 export type ProjectShareInput = {
@@ -31,34 +32,52 @@ export function readProjectWeight(value: unknown): number | null {
   return n;
 }
 
-function countsTowardPlan(task: ProjectShareInput, projectId: string): boolean {
+function isEligibleTask(task: ProjectShareInput, projectId: string): boolean {
   if (task.projectId !== projectId) return false;
   if (task.parentTaskId) return false;
   if (task.cancelledAt || task.deletedAt) return false;
   if (task.status && EXCLUDED_STATUS.has(task.status)) return false;
+  return true;
+}
+
+function explicitShare(task: ProjectShareInput): number | null {
   const share = task.projectWeight;
-  return typeof share === "number" && Number.isInteger(share) && share >= 1 && share <= 100;
+  if (typeof share === "number" && Number.isInteger(share) && share >= 1 && share <= 100) return share;
+  return null;
+}
+
+function countsTowardPlan(task: ProjectShareInput, projectId: string): boolean {
+  return isEligibleTask(task, projectId) && explicitShare(task) != null;
 }
 
 export function projectShareSummary(
   tasks: ProjectShareInput[],
   projectId: string,
 ): ProjectShareSummary {
-  let assigned = 0;
-  let points = 0;
+  const specified: { share: number; completion: number }[] = [];
+  const open: { completion: number }[] = [];
   for (const task of tasks) {
-    if (!countsTowardPlan(task, projectId)) continue;
-    const share = task.projectWeight as number;
+    if (!isEligibleTask(task, projectId)) continue;
     const completion = Math.min(100, Math.max(0, task.completionPercentage ?? 0));
-    assigned += share;
-    points += (share * completion) / 100;
+    const share = explicitShare(task);
+    if (share == null) open.push({ completion });
+    else specified.push({ share, completion });
   }
-  const assignedPercent = Math.min(100, assigned);
+
+  const explicitAssigned = specified.reduce((sum, task) => sum + task.share, 0);
+  const remainder = Math.max(0, 100 - explicitAssigned);
+  const implicitEach = open.length > 0 ? remainder / open.length : 0;
+  const implicitAssigned = open.length > 0 ? remainder : 0;
+
+  let points = 0;
+  for (const task of specified) points += (task.share * task.completion) / 100;
+  for (const task of open) points += (implicitEach * task.completion) / 100;
+
   return {
-    show: assigned > 0,
-    projectPercent: Math.round(points),
-    assignedPercent,
-    unassignedPercent: Math.max(0, 100 - assigned),
+    show: specified.length + open.length > 0,
+    projectPercent: Math.min(100, Math.round(points)),
+    assignedPercent: Math.min(100, explicitAssigned + implicitAssigned),
+    unassignedPercent: Math.max(0, 100 - explicitAssigned - implicitAssigned),
   };
 }
 

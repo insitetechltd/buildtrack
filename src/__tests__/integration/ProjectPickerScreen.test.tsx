@@ -83,6 +83,15 @@ jest.mock("@/utils/useTranslation", () => ({
       searchProjects: "Search projects...",
       noProjectsFound: "No projects found",
       tryAdjustingSearch: "Try adjusting your search or filters",
+      active: "On-going",
+      planning: "Planning",
+      completed: "Completed",
+      cancelled: "Cancelled",
+      overdue: "Overdue",
+      openTasks: "open",
+    },
+    tasks: {
+      due: "Due",
     },
   }),
 }));
@@ -134,6 +143,11 @@ describe("ProjectPickerScreen", () => {
             title: "North Tower",
             description: "Concrete package",
             statusLabel: "On-going",
+            statusKey: "active",
+            progressPercent: 62,
+            endDate: "2027-03-18T00:00:00.000Z",
+            openTaskCount: 8,
+            overdueTaskCount: 2,
             isSelected: false,
             density: "standard",
             structuralState: "stale",
@@ -151,6 +165,10 @@ describe("ProjectPickerScreen", () => {
 
     expect(screen.getByText("Select Project")).toBeTruthy();
     expect(screen.getByText("North Tower")).toBeTruthy();
+    expect(screen.getByText("On-going")).toBeTruthy();
+    expect(screen.getByText("62%")).toBeTruthy();
+    expect(screen.getByText(/Due .+ · 8 open · 2 Overdue/)).toBeTruthy();
+    expect(screen.queryByText("Concrete package")).toBeNull();
 
     fireEvent.press(screen.getByTestId("project-picker__row-project-1"));
 

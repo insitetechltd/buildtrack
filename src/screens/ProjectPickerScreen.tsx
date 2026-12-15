@@ -11,6 +11,31 @@ import { useProjectPickerViewAdapter } from "../ui/viewAdapters/useProjectPicker
 import { useAuthStore } from "../state/authStore";
 import { isAdmin } from "../types/buildtrack";
 import { navigateToCompanyManagementFromRoot } from "../navigation/rootNavigationHelpers";
+import { formatDate } from "../utils/dateFormatter";
+import type { ProjectPickerListItem } from "../ui/contracts/viewAdapters";
+
+function statusLabelFor(
+  t: ReturnType<typeof useTranslation>,
+  statusKey: ProjectPickerListItem["statusKey"],
+): string {
+  if (statusKey === "overdue") return t.projects.overdue;
+  if (statusKey === "completed") return t.projects.completed;
+  if (statusKey === "cancelled") return t.projects.cancelled;
+  if (statusKey === "planning") return t.projects.planning;
+  return t.projects.active;
+}
+
+function kpiLine(t: ReturnType<typeof useTranslation>, project: ProjectPickerListItem): string {
+  const parts: string[] = [];
+  if (project.endDate) {
+    parts.push(`${t.tasks.due} ${formatDate(project.endDate)}`);
+  }
+  parts.push(`${project.openTaskCount} ${t.projects.openTasks}`);
+  if (project.overdueTaskCount > 0) {
+    parts.push(`${project.overdueTaskCount} ${t.projects.overdue}`);
+  }
+  return parts.join(" · ");
+}
 
 interface ProjectPickerScreenProps {
   onNavigateBack: () => void;
@@ -41,7 +66,7 @@ export default function ProjectPickerScreen({
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleProjects = normalizedQuery
     ? output.projectItems.filter((project) => {
-        const haystack = `${project.title} ${project.description} ${project.statusLabel}`.toLowerCase();
+        const haystack = `${project.title} ${project.description} ${statusLabelFor(t, project.statusKey)} ${kpiLine(t, project)}`.toLowerCase();
         return haystack.includes(normalizedQuery);
       })
     : output.projectItems;
@@ -157,60 +182,97 @@ export default function ProjectPickerScreen({
                 output.isProjectSwitching && "opacity-50"
               )}
             >
-              <View className="flex-row items-center justify-between">
-                <View className="flex-1">
-                  <Text className={cn(
-                    "text-lg font-semibold",
+              <View className="flex-row items-center">
+                <Text
+                  className={cn(
+                    "flex-1 text-lg font-semibold",
                     project.isSelected
                       ? isDarkMode
                         ? "text-blue-300"
                         : "text-blue-700"
                       : isDarkMode
                         ? "text-white"
-                        : "text-gray-900"
-                  )}>
-                    {project.title}
-                  </Text>
-                  <Text className={cn(
-                    "text-base mt-1",
-                    isDarkMode ? "text-slate-400" : "text-gray-600"
-                  )}>
-                    {project.description}
-                  </Text>
-                  <View className="flex-row items-center mt-2">
-                    <View className={cn(
-                      "px-2 py-1 rounded-full",
-                      project.statusLabel === "On-going"
-                        ? isDarkMode
-                          ? "bg-green-900/50"
-                          : "bg-green-100"
-                        : isDarkMode
-                          ? "bg-yellow-900/50"
-                          : "bg-yellow-100"
-                    )}>
-                      <Text className={cn(
-                        "text-sm font-medium",
-                        project.statusLabel === "On-going"
-                          ? isDarkMode
-                            ? "text-green-300"
-                            : "text-green-700"
-                          : isDarkMode
-                            ? "text-yellow-300"
-                            : "text-yellow-700"
-                      )}>
-                        {project.statusLabel}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                {project.isSelected && (
+                        : "text-gray-900",
+                  )}
+                  numberOfLines={1}
+                >
+                  {project.title}
+                </Text>
+                {project.isSelected ? (
                   <Ionicons
                     name="checkmark-circle"
                     size={24}
                     color={isDarkMode ? "#60a5fa" : "#2563eb"}
                   />
-                )}
+                ) : null}
               </View>
+              <View className="mt-2 flex-row items-center">
+                <Text
+                  testID={`project-picker__status-${project.projectId}`}
+                  className={cn(
+                    "w-20 text-sm font-semibold",
+                    project.statusKey === "completed"
+                      ? isDarkMode
+                        ? "text-green-300"
+                        : "text-green-700"
+                      : project.statusKey === "overdue"
+                        ? isDarkMode
+                          ? "text-red-300"
+                          : "text-red-700"
+                        : project.statusKey === "active"
+                          ? isDarkMode
+                            ? "text-white"
+                            : "text-gray-900"
+                          : isDarkMode
+                            ? "text-slate-400"
+                            : "text-gray-500",
+                  )}
+                  numberOfLines={1}
+                >
+                  {statusLabelFor(t, project.statusKey)}
+                </Text>
+                <View className="ml-2 flex-1 flex-row items-center">
+                  <View
+                    className={cn(
+                      "h-2 flex-1 overflow-hidden rounded-full",
+                      isDarkMode ? "bg-slate-700" : "bg-gray-200",
+                    )}
+                  >
+                    <View
+                      testID={`project-picker__bar-${project.projectId}`}
+                      className={cn(
+                        "h-2 rounded-full",
+                        project.progressPercent >= 100 ? "bg-green-600" : "bg-[#08576E]",
+                      )}
+                      style={{ width: `${project.progressPercent}%` }}
+                    />
+                  </View>
+                  <Text
+                    className={cn(
+                      "ml-2 w-10 text-right text-xs font-medium",
+                      project.progressPercent >= 100
+                        ? isDarkMode
+                          ? "text-green-300"
+                          : "text-green-700"
+                        : isDarkMode
+                          ? "text-slate-400"
+                          : "text-gray-500",
+                    )}
+                  >
+                    {project.progressPercent}%
+                  </Text>
+                </View>
+              </View>
+              <Text
+                testID={`project-picker__kpi-${project.projectId}`}
+                className={cn(
+                  "mt-2 text-sm",
+                  isDarkMode ? "text-slate-400" : "text-gray-600",
+                )}
+                numberOfLines={1}
+              >
+                {kpiLine(t, project)}
+              </Text>
             </Pressable>
           ))
         )}

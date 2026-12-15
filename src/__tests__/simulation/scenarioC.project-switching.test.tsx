@@ -22,6 +22,7 @@ jest.mock('@/state/projectStore.supabase', () => ({
     ],
     fetchProjects: mockFetchProjects,
     fetchUserProjectAssignments: mockFetchUserProjectAssignments,
+    fetchProjectUserAssignments: jest.fn(async () => {}),
   }),
 }));
 
@@ -33,9 +34,10 @@ jest.mock('@/state/projectFilterStore', () => ({
 }));
 
 jest.mock('@/state/taskStore.supabase', () => ({
-  useTaskStore: () => ({
-    fetchTasks: mockFetchTasks,
-  }),
+  useTaskStore: (selector?: (state: { tasks: never[]; fetchTasks: typeof mockFetchTasks }) => unknown) => {
+    const state = { tasks: [] as never[], fetchTasks: mockFetchTasks };
+    return typeof selector === 'function' ? selector(state) : state;
+  },
 }));
 
 jest.mock('@/state/userStore.supabase', () => ({
@@ -57,6 +59,15 @@ jest.mock('@/utils/useTranslation', () => ({
       yourProjects: 'Your projects',
       noProjectsAvailable: 'No projects',
       noProjectsMessage: 'No projects',
+      active: 'On-going',
+      planning: 'Planning',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+      overdue: 'Overdue',
+      openTasks: 'open',
+    },
+    tasks: {
+      due: 'Due',
     },
   }),
 }));
@@ -91,7 +102,7 @@ describe('Scenario C (UI): Project switching & syncing', () => {
     expect(onNavigateBack).toHaveBeenCalled();
   });
 
-  it('does not refresh when selecting current project', async () => {
+  it('refreshes even when the tapped project is already open', async () => {
     const onNavigateBack = jest.fn();
     const ProjectPickerScreen = require('@/screens/ProjectPickerScreen').default;
     const screen = render(<ProjectPickerScreen onNavigateBack={onNavigateBack} allowBack />);
@@ -102,8 +113,8 @@ describe('Scenario C (UI): Project switching & syncing', () => {
       await Promise.resolve();
     });
 
-    expect(mockSetSelectedProject).not.toHaveBeenCalled();
-    expect(mockFetchTasks).not.toHaveBeenCalled();
+    expect(mockSetSelectedProject).toHaveBeenCalledWith('project-1', 'user-1');
+    expect(mockFetchTasks).toHaveBeenCalled();
     expect(onNavigateBack).toHaveBeenCalled();
   });
 });

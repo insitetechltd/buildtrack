@@ -430,6 +430,8 @@ export interface TaskUpdate {
   id: string;
   description: string;
   photos: string[];
+  /** Files attached with this update. The timeline links these by name. */
+  files?: { url: string; name: string }[];
   completionPercentage: number;
   status: TaskStatus;
   timestamp: string;
@@ -504,6 +506,7 @@ export type ActivityType =
 export interface ProgressUpdateData {
   description: string;
   photos: string[];
+  files?: { url: string; name: string }[];
   completionPercentage: number;
   status: TaskStatus;
 }
@@ -551,6 +554,7 @@ export interface ReviewRejectionData {
 export interface AssignerCommentData {
   description: string;
   photos: string[];
+  files?: { url: string; name: string }[];
   completionPercentage?: number; // Completion percentage at the time of the comment
 }
 

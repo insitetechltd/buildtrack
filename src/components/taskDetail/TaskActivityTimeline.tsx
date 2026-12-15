@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import {
+  Alert,
   Dimensions,
   Modal as RNModal,
   Platform,
@@ -10,8 +11,14 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { openTaskFile } from "@/components/taskDetail/openTaskFile";
 import { Image as ExpoImage } from "expo-image";
 
+import {
+  PhotoViewerCloseButton,
+  PhotoViewerOverlay,
+  usePhotoViewerInsets,
+} from "@/components/photoViewerOverlay";
 import IpadTimelineEvidenceStrip from "@/components/taskDetail/IpadTimelineEvidenceStrip";
 import { resolveActiveStageEntry } from "@/components/taskDetail/taskDetailActiveStage";
 import {
@@ -28,6 +35,37 @@ import type {
   TaskDetailActivityModel,
   TaskDetailActivityThreadRow,
 } from "@/ui/contracts/viewAdapters";
+
+function ActivityFileLinks({
+  activityId,
+  files,
+}: {
+  activityId: string;
+  files?: { name: string; uri: string }[];
+}) {
+  if (!files || files.length === 0) {
+    return null;
+  }
+  return (
+    <View className="mt-2 gap-1">
+      {files.map((file, index) => (
+        <Pressable
+          key={`${file.uri}-${index}`}
+          testID={`task-activity-timeline__file-${activityId}-${index}`}
+          accessibilityRole="link"
+          accessibilityLabel={`Open ${file.name}`}
+          onPress={() => {
+            void openTaskFile(file.uri).catch(() => {
+              Alert.alert("Can't open this file", "Try again in a moment.");
+            });
+          }}
+        >
+          <Text className="text-base font-medium text-[#0A728F] underline">{file.name}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 
 function buildCachedImageSource(photoUri: string) {
   return {
@@ -99,6 +137,7 @@ export default function TaskActivityTimeline({
   const [galleryIndices, setGalleryIndices] = React.useState<Record<string, number>>({});
   const [containerWidths, setContainerWidths] = React.useState<Record<string, number>>({});
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const viewerInsets = usePhotoViewerInsets();
   const useIpadEvidence = isIpadTimelineHost(Platform);
   const ipadIsLandscape = windowWidth > windowHeight;
   const ipadContentFallback = estimateIpadEvidenceContentWidth({
@@ -410,6 +449,7 @@ export default function TaskActivityTimeline({
                         {activity.detailLabel}
                       </Text>
                     ) : null}
+                    <ActivityFileLinks activityId={activity.id} files={activity.files} />
                   </View>
                 ) : (
                   <View className="pt-1">
@@ -441,6 +481,7 @@ export default function TaskActivityTimeline({
                         {activity.detailLabel}
                       </Text>
                     ) : null}
+                    <ActivityFileLinks activityId={activity.id} files={activity.files} />
                   </View>
                 )}
               </View>
@@ -459,29 +500,8 @@ export default function TaskActivityTimeline({
           testID="task-activity-timeline__photo_viewer"
           className="flex-1 items-center justify-center bg-black/90"
         >
-          <Pressable
-            testID="task-activity-timeline__photo_viewer_close"
-            accessibilityRole="button"
-            className="absolute top-12 right-6 z-10 rounded-full bg-white/10 px-3 py-2"
-            onPress={closeGallery}
-          >
-            <Text className="text-sm font-semibold text-white">Close</Text>
-          </Pressable>
-
           {selectedGallery ? (
-            <>
-              {selectedGallery.index > 0 ? (
-                <Pressable
-                  testID="task-activity-timeline__photo_viewer_previous"
-                  accessibilityRole="button"
-                  className="absolute left-4 z-10 rounded-full bg-white/15 px-4 py-3"
-                  onPress={showPreviousPhoto}
-                >
-                  <Text className="text-sm font-semibold text-white">Previous</Text>
-                </Pressable>
-              ) : null}
-
-              <ScrollView
+            <ScrollView
                 horizontal
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}
@@ -521,27 +541,54 @@ export default function TaskActivityTimeline({
                   </View>
                 ))}
               </ScrollView>
+          ) : null}
 
-              {selectedGallery.photos.length > 1 ? (
-                <View className="absolute bottom-10 z-10 rounded-full bg-black/45 px-3 py-1.5">
+          <PhotoViewerOverlay>
+            <PhotoViewerCloseButton
+              testID="task-activity-timeline__photo_viewer_close"
+              onPress={closeGallery}
+            />
+            {selectedGallery && selectedGallery.index > 0 ? (
+              <Pressable
+                testID="task-activity-timeline__photo_viewer_previous"
+                accessibilityRole="button"
+                className="absolute left-4 z-10 rounded-full bg-black/80 px-4 py-3"
+                style={{ top: "46%" }}
+                onPress={showPreviousPhoto}
+              >
+                <Text className="text-sm font-semibold text-white">Previous</Text>
+              </Pressable>
+            ) : null}
+            {selectedGallery && selectedGallery.photos.length > 1 ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  bottom: viewerInsets.bottom,
+                  alignItems: "center",
+                }}
+              >
+                <View className="rounded-full bg-black/80 px-3 py-1.5">
                   <Text className="text-sm font-semibold text-white">
                     {selectedGallery.index + 1} / {selectedGallery.photos.length}
                   </Text>
                 </View>
-              ) : null}
-
-              {selectedGallery.index < selectedGallery.photos.length - 1 ? (
-                <Pressable
-                  testID="task-activity-timeline__photo_viewer_next"
-                  accessibilityRole="button"
-                  className="absolute right-4 z-10 rounded-full bg-white/15 px-4 py-3"
-                  onPress={showNextPhoto}
-                >
-                  <Text className="text-sm font-semibold text-white">Next</Text>
-                </Pressable>
-              ) : null}
-            </>
-          ) : null}
+              </View>
+            ) : null}
+            {selectedGallery && selectedGallery.index < selectedGallery.photos.length - 1 ? (
+              <Pressable
+                testID="task-activity-timeline__photo_viewer_next"
+                accessibilityRole="button"
+                className="absolute right-4 z-10 rounded-full bg-black/80 px-4 py-3"
+                style={{ top: "46%" }}
+                onPress={showNextPhoto}
+              >
+                <Text className="text-sm font-semibold text-white">Next</Text>
+              </Pressable>
+            ) : null}
+          </PhotoViewerOverlay>
         </View>
       </Modal>
     </View>

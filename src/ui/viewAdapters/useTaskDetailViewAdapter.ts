@@ -12,6 +12,7 @@ import {
   prefetchSignedUrls,
   subscribeSignedUrlCache,
 } from "../../api/fileUploadService";
+import { activityFileLinks } from "../../utils/activityFileLinks";
 import { displayNameFromStoragePointer } from "../../utils/storedFileName";
 import { getResponsibilityToken } from '../../utils/accountabilityEngine';
 import { formatVisibleTaskStatus } from '../../utils/taskStatusLabel';
@@ -300,6 +301,18 @@ function collectActivityPhotoUrls(activity: TaskActivity): string[] {
 
 function collectActivityDocumentUri(activity: TaskActivity): string | undefined {
   return getActivityAssetUris(activity).find((uri) => isPdfAssetUri(uri));
+}
+
+function collectActivityFileLinks(activity: TaskActivity): { name: string; uri: string }[] {
+  const saved = activityFileLinks(activity.data);
+  if (saved.length > 0) {
+    return saved;
+  }
+  const pdf = collectActivityDocumentUri(activity);
+  if (!pdf) {
+    return [];
+  }
+  return [{ name: displayNameFromStoragePointer(pdf), uri: pdf }];
 }
 
 function collectTaskPhotoAttachments(task: Task): string[] {
@@ -1158,6 +1171,7 @@ export function useTaskDetailViewAdapter({
           : `${childTask?.completionPercentage ?? task.completionPercentage}%`,
       detailLabel: undefined,
       photoUrls,
+      files: collectActivityFileLinks(activity),
       statusLabel: activity.status ? getStatusLabel(activity.status) : undefined,
       subtaskBadgeLabel: childTask ? 'Subtask' : undefined,
       subtaskTitleLabel: childTask?.title,
@@ -1658,6 +1672,7 @@ export function useTaskDetailViewAdapter({
         await addAssignerComment(task.id, {
           description: payload.description,
           photos: payload.photos || [],
+          ...(payload.files && payload.files.length > 0 ? { files: payload.files } : {}),
           userId: user.id,
         });
         await appendDockFiles(task.id, payload.files);
@@ -1678,6 +1693,7 @@ export function useTaskDetailViewAdapter({
         const updatePayload = {
           description: payload.description,
           photos: payload.photos || [],
+          ...(payload.files && payload.files.length > 0 ? { files: payload.files } : {}),
           completionPercentage: payload.completionPercentage,
           status: calculatedStatus,
           userId: user.id,
@@ -1729,6 +1745,7 @@ export function useTaskDetailViewAdapter({
         await taskStore.resolveReportWithReply(task.id, user.id, {
           description: payload.description,
           photos: payload.photos,
+          ...(payload.files && payload.files.length > 0 ? { files: payload.files } : {}),
           ...(payload.closeLine ? { closeLine: payload.closeLine } : {}),
         });
         await appendDockFiles(task.id, payload.files);

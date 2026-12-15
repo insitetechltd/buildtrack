@@ -550,6 +550,7 @@ interface TaskStore {
     payload: {
       description: string;
       photos?: string[];
+      files?: { url: string; name: string }[];
       closeLine?: 'acknowledgement' | 'reply';
     },
   ) => Promise<void>;
@@ -582,7 +583,7 @@ interface TaskStore {
   updateTaskStatus: (taskId: string, status: TaskStatus, completionPercentage: number) => Promise<void>;
   
   // Assigner comments
-  addAssignerComment: (taskId: string, comment: { description: string; photos?: string[]; userId: string }) => Promise<void>;
+  addAssignerComment: (taskId: string, comment: { description: string; photos?: string[]; files?: { url: string; name: string }[]; userId: string }) => Promise<void>;
   
   // Subtask management
   createSubTask: (
@@ -3215,6 +3216,7 @@ export const useTaskStore = create<TaskStore>()(
           await get().addAssignerComment(taskId, {
             description,
             photos: payload.photos || [],
+            ...(payload.files && payload.files.length > 0 ? { files: payload.files } : {}),
             userId,
           });
           pendingReportCloseReplies.set(taskId, { userId, description });
@@ -3733,6 +3735,7 @@ export const useTaskStore = create<TaskStore>()(
             data: {
               description: update.description,
               photos: update.photos || [],
+              ...(update.files && update.files.length > 0 ? { files: update.files } : {}),
               completionPercentage: update.completionPercentage,
               status: update.status,
             },
@@ -3774,6 +3777,7 @@ export const useTaskStore = create<TaskStore>()(
             data: {
               description: update.description,
               photos: update.photos || [],
+              ...(update.files && update.files.length > 0 ? { files: update.files } : {}),
               completionPercentage: update.completionPercentage,
               status: update.status,
             },
@@ -3804,6 +3808,7 @@ export const useTaskStore = create<TaskStore>()(
           const activityData = {
             description: update.description,
             photos: update.photos || [],
+            ...(update.files && update.files.length > 0 ? { files: update.files } : {}),
             completionPercentage: update.completionPercentage,
             status: update.status,
           };
@@ -3875,6 +3880,7 @@ export const useTaskStore = create<TaskStore>()(
             data: {
               description: update.description,
               photos: update.photos || [],
+              ...(update.files && update.files.length > 0 ? { files: update.files } : {}),
               completionPercentage: update.completionPercentage,
               status: update.status,
             },
@@ -3919,6 +3925,7 @@ export const useTaskStore = create<TaskStore>()(
             data: {
               description: update.description,
               photos: update.photos || [],
+              ...(update.files && update.files.length > 0 ? { files: update.files } : {}),
               completionPercentage: update.completionPercentage,
               status: update.status,
             },
@@ -3949,6 +3956,7 @@ export const useTaskStore = create<TaskStore>()(
           const activityData = {
             description: update.description,
             photos: update.photos || [],
+            ...(update.files && update.files.length > 0 ? { files: update.files } : {}),
             completionPercentage: update.completionPercentage,
             status: update.status,
           };
@@ -4017,6 +4025,7 @@ export const useTaskStore = create<TaskStore>()(
           const activityData = {
             description: comment.description,
             photos: comment.photos || [],
+            ...(comment.files && comment.files.length > 0 ? { files: comment.files } : {}),
             completionPercentage: completionPercentage,
           };
 

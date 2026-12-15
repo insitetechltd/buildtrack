@@ -1,16 +1,11 @@
 import React, { useState } from "react";
-import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
-import * as Sharing from "expo-sharing";
-import * as WebBrowser from "expo-web-browser";
 
-import { ensureEvidenceFile } from "@/api/evidenceFileCache";
-import {
-  createSignedFileUrl,
-  extractBuildtrackStoragePath,
-} from "@/api/fileUploadService";
+import { extractBuildtrackStoragePath } from "@/api/fileUploadService";
 import FullScreenImageViewer from "@/components/FullScreenImageViewer";
+import { openPdf, openStoredDocument } from "@/components/taskDetail/openTaskFile";
 import type { TaskDetailFileModel } from "@/ui/contracts/viewAdapters";
 
 const PHOTOS_ACROSS = 4;
@@ -23,45 +18,10 @@ interface TaskDetailFilesSectionProps {
   testID?: string;
 }
 
-function shareOptions(storagePath: string) {
-  const ext = storagePath.split(".").pop()?.toLowerCase() ?? "";
-  const known: Record<string, { mimeType: string; UTI: string }> = {
-    pdf: { mimeType: "application/pdf", UTI: "com.adobe.pdf" },
-    xlsx: {
-      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      UTI: "org.openxmlformats.spreadsheetml.sheet",
-    },
-    docx: {
-      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      UTI: "org.openxmlformats.wordprocessingml.document",
-    },
-  };
-  return known[ext];
-}
-
-async function openStoredDocument(uri: string) {
-  try {
-    const storagePath = extractBuildtrackStoragePath(uri);
-    if (storagePath) {
-      const localUri = await ensureEvidenceFile(storagePath);
-      if (localUri && (await Sharing.isAvailableAsync())) {
-        await Sharing.shareAsync(localUri, shareOptions(storagePath));
-        return;
-      }
-    }
-    const signed = storagePath ? await createSignedFileUrl(storagePath) : null;
-    const target = signed || (/^(https?:|file:|content:)/i.test(uri) ? uri : "");
-    if (!target) {
-      throw new Error("unavailable");
-    }
-    if (/^https?:/i.test(target)) {
-      await WebBrowser.openBrowserAsync(target);
-      return;
-    }
-    await Linking.openURL(target);
-  } catch {
-    Alert.alert("Can't open this file", "Try again in a moment.");
-  }
+function isPdf(file: TaskDetailFileModel): boolean {
+  if (file.kind === "pdf") return true;
+  const name = (extractBuildtrackStoragePath(file.uri) ?? file.uri).split("?")[0];
+  return name.toLowerCase().endsWith(".pdf");
 }
 
 function buildCachedImageSource(uri: string) {
@@ -187,7 +147,10 @@ export default function TaskDetailFilesSection({
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${file.name}`}
                 onPress={() => {
-                  void openStoredDocument(file.uri);
+                  const open = isPdf(file) ? openPdf(file.uri) : openStoredDocument(file.uri);
+                  void open.catch(() => {
+                    Alert.alert("Can't open this file", "Try again in a moment.");
+                  });
                 }}
                 className="flex-row items-center gap-3"
               >

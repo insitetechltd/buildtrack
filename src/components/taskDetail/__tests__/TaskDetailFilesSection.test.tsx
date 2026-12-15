@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import * as Sharing from "expo-sharing";
 
 import { ensureEvidenceFile } from "@/api/evidenceFileCache";
@@ -111,7 +112,7 @@ describe("TaskDetailFilesSection", () => {
     expect(screen.getByTestId("fullscreen-image-viewer__image").props.contentFit).toBe("contain");
   });
 
-  it("opens a document from the Files section", async () => {
+  it("opens a pdf in the viewer instead of the share sheet", async () => {
     const WebBrowser = require("expo-web-browser");
     const openBrowserAsync = jest
       .spyOn(WebBrowser, "openBrowserAsync")
@@ -133,13 +134,15 @@ describe("TaskDetailFilesSection", () => {
     );
 
     fireEvent.press(screen.getByTestId("task-detail__files__row-spec"));
-    await Promise.resolve();
 
-    expect(openBrowserAsync).toHaveBeenCalledWith("https://cdn.example.com/spec.pdf");
+    await waitFor(() => {
+      expect(openBrowserAsync).toHaveBeenCalledWith("https://cdn.example.com/spec.pdf");
+    });
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
     openBrowserAsync.mockRestore();
   });
 
-  it("opens a stored file through a fresh signed URL", async () => {
+  it("opens a stored pdf through a fresh signed URL when it is not on the phone", async () => {
     const FileUpload = require("@/api/fileUploadService");
     const WebBrowser = require("expo-web-browser");
     const createSigned = jest
@@ -166,20 +169,22 @@ describe("TaskDetailFilesSection", () => {
     );
 
     fireEvent.press(screen.getByTestId("task-detail__files__row-spec"));
-    await Promise.resolve();
-    await Promise.resolve();
 
+    await waitFor(() => {
+      expect(openBrowserAsync).toHaveBeenCalledWith("https://signed.example/spec.pdf");
+    });
     expect(createSigned).toHaveBeenCalledWith(pointer);
-    expect(openBrowserAsync).toHaveBeenCalledWith("https://signed.example/spec.pdf");
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
     createSigned.mockRestore();
     openBrowserAsync.mockRestore();
   });
 
-  it("opens a stored document from the phone when the file is already cached", async () => {
+  it("opens a cached pdf from the phone without the share sheet", async () => {
+    const FileUpload = require("@/api/fileUploadService");
+    const createSigned = jest.spyOn(FileUpload, "createSignedFileUrl").mockResolvedValue(null);
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined as never);
     const cached = ensureEvidenceFile as jest.Mock;
     cached.mockResolvedValueOnce("file:///cache/evidence-files/spec.pdf");
-    const shareAsync = Sharing.shareAsync as jest.Mock;
-    (Sharing.isAvailableAsync as jest.Mock).mockResolvedValueOnce(true);
     const pointer = "company-1/tasks/task-1/1718524800000-spec.pdf";
 
     const screen = render(
@@ -198,14 +203,14 @@ describe("TaskDetailFilesSection", () => {
     );
 
     fireEvent.press(screen.getByTestId("task-detail__files__row-spec"));
-    await Promise.resolve();
-    await Promise.resolve();
 
+    await waitFor(() => {
+      expect(openURL).toHaveBeenCalledWith("file:///cache/evidence-files/spec.pdf");
+    });
     expect(cached).toHaveBeenCalledWith(pointer);
-    expect(shareAsync).toHaveBeenCalledWith(
-      "file:///cache/evidence-files/spec.pdf",
-      expect.objectContaining({ mimeType: "application/pdf" }),
-    );
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
+    createSigned.mockRestore();
+    openURL.mockRestore();
   });
 
   it("keys the full-screen photo by its storage path", () => {

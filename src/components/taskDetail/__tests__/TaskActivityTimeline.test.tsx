@@ -1,8 +1,13 @@
 import React from "react";
 import { Platform } from "react-native";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 
 import TaskActivityTimeline from "../TaskActivityTimeline";
+import { openTaskFile } from "../openTaskFile";
+
+jest.mock("../openTaskFile", () => ({
+  openTaskFile: jest.fn(() => Promise.resolve()),
+}));
 
 function getDirectChildTestIds(node: { props: { children: React.ReactNode } }) {
   return React.Children.toArray(node.props.children)
@@ -366,6 +371,61 @@ describe("TaskActivityTimeline", () => {
     expect(screen.queryByText("— complete")).toBeNull();
     expect(screen.queryByText("0% complete")).toBeNull();
     expect(screen.getByTestId("task-activity-timeline__lead-photo-activity-report")).toBeTruthy();
+  });
+
+  it("shows the attached file name on the update and opens it when pressed", () => {
+    const screen = render(
+      <TaskActivityTimeline
+        thread={[
+          {
+            id: "activity-file",
+            actorLabel: "Alex",
+            eventLabel: "Grid drawing attached",
+            timestampLabel: "Jul 5, 10:00",
+            progressLabel: "20%",
+            photoUrls: [],
+            files: [{ name: "grid.pdf", uri: "company/tasks/task-1/grid.pdf" }],
+            density: "standard",
+            structuralState: "ready",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.press(screen.getByTestId("task-activity-timeline__file-activity-file-0"));
+    expect(openTaskFile).toHaveBeenCalledWith("company/tasks/task-1/grid.pdf");
+  });
+
+  it("closes a full-screen photo from the button above the image", () => {
+    const screen = render(
+      <TaskActivityTimeline
+        thread={[
+          {
+            id: "activity-shot",
+            actorLabel: "Alex",
+            eventLabel: "Screenshot attached",
+            timestampLabel: "Jul 5, 10:00",
+            progressLabel: "20%",
+            photoUrls: ["https://example.com/screenshot.png"],
+            density: "standard",
+            structuralState: "ready",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.press(screen.getByTestId("task-activity-timeline__lead-photo-pressable-activity-shot"));
+    const close = screen.getByTestId("task-activity-timeline__photo_viewer_close");
+    expect(close.props.style).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ backgroundColor: "rgba(0,0,0,0.82)" }),
+      ]),
+    );
+    expect(screen.getByTestId("task-activity-timeline__photo_viewer_image")).toBeTruthy();
+    act(() => {
+      close.props.onClick({ nativeEvent: {} });
+    });
+    expect(screen.queryByTestId("task-activity-timeline__photo_viewer_image")).toBeNull();
   });
 });
 

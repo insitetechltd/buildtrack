@@ -447,6 +447,8 @@ export interface TaskDetailActivityThreadRow extends PrimitiveReadyItemBase {
   progressLabel: string;
   detailLabel?: string;
   photoUrls: string[];
+  /** Files attached with this update. Tap opens the file. */
+  files?: { name: string; uri: string }[];
   photoAspectRatio?: number;
   statusLabel?: string;
   subtaskBadgeLabel?: string;
@@ -525,7 +527,7 @@ export interface TaskDetailFileModel {
   id: string;
   name: string;
   uri: string;
-  /** Photos open in the viewer. PDF and other files open from the Files row. */
+  /** Photos and PDFs open in a viewer. Other files open from the Files row. */
   kind: "image" | "pdf" | "file";
 }
 
